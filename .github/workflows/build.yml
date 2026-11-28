@@ -1,10 +1,12 @@
-# Automatically build the project and run any configured tests for every push
-# and submitted pull request. This can help catch issues that only occur on
-# certain platforms or Java versions, and provides a first line of defence
-# against bad commits.
+# Builds the project on every pull request, so a broken commit cannot be merged.
+# Pushes to side branches are intentionally NOT built: work-in-progress commits
+# would produce red runs (and failure mails) long before the code is ready to review.
+# Need a jar from a branch? Run this workflow manually from the Actions tab.
 
 name: build
-on: [pull_request, push]
+on:
+  pull_request:
+  workflow_dispatch:
 
 jobs:
   build:
