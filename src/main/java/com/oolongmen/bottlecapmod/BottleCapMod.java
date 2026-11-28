@@ -2,6 +2,7 @@ package com.oolongmen.bottlecapmod;
 
 import net.fabricmc.api.ModInitializer;
 
+import com.oolongmen.bottlecapmod.loot.ModLootTables;
 import net.minecraft.resources.ResourceLocation;
 
 import org.slf4j.Logger;
@@ -21,7 +22,10 @@ public class BottleCapMod implements ModInitializer {
 		// However, some things (like resources) may still be uninitialized.
 		// Proceed with mild caution.
 
-		LOGGER.info("Hello Fabric world!");
+		ModItems.register();
+		ModLootTables.register();
+
+		LOGGER.info("BottleCapMod loaded: {} bottle cap types registered", ModItems.caps().size());
 	}
 
 	public static ResourceLocation id(String path) {
