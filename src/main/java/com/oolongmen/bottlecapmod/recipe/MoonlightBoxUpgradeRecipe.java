@@ -1,5 +1,6 @@
 package com.oolongmen.bottlecapmod.recipe;
 
+import com.oolongmen.bottlecapmod.BottleCapConfig;
 import com.oolongmen.bottlecapmod.ModRecipes;
 import com.oolongmen.bottlecapmod.item.MoonlightBoxItem;
 import net.minecraft.core.NonNullList;
@@ -78,7 +79,7 @@ public class MoonlightBoxUpgradeRecipe implements CraftingRecipe {
         if (boxStack.isEmpty() || materialStack.isEmpty()) {
             return false;
         }
-        return MoonlightBoxItem.capacity(boxStack) < MoonlightBoxItem.MAX_CAPACITY;
+        return MoonlightBoxItem.capacity(boxStack) < BottleCapConfig.boxMaxCapacity();
     }
 
     @Override
@@ -89,7 +90,7 @@ public class MoonlightBoxUpgradeRecipe implements CraftingRecipe {
         }
         ItemStack result = boxStack.copyWithCount(1);
         MoonlightBoxItem.setCapacity(result,
-                MoonlightBoxItem.capacity(boxStack) + MoonlightBoxItem.CAPACITY_STEP);
+                MoonlightBoxItem.capacity(boxStack) + BottleCapConfig.boxCapacityStep());
         return result;
     }
 
@@ -120,7 +121,7 @@ public class MoonlightBoxUpgradeRecipe implements CraftingRecipe {
             return ItemStack.EMPTY;
         }
         ItemStack stack = new ItemStack(box);
-        MoonlightBoxItem.setCapacity(stack, MoonlightBoxItem.DEFAULT_CAPACITY);
+        MoonlightBoxItem.setCapacity(stack, BottleCapConfig.boxDefaultCapacity());
         return stack;
     }
 
