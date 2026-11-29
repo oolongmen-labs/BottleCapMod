@@ -10,8 +10,11 @@ import java.util.Map;
  * 场地地形的种类表。
  *
  * 每种地形就是一个物品（课本 / 练习册 / 笔袋），尺寸在这里写死：
- * width 沿 X（本地 +X），depth 沿 Z（本地 +Z），height 沿 Y，单位是“格”（1.0 = 一整格）。
+ * width 沿 X（本地 +X），depth 沿 Z（本地 +Z），height 沿 Y，单位是"格"（1.0 = 一整格）。
  * 所有尺寸都必须 ≤ 1，并且同一格内叠起来的总高度也不能超过 1 格。
+ *
+ * 朝向由玩家的水平朝向决定：type 的"正面"（纹理的上边）指向玩家面朝的方向，
+ * 因此东西朝向时物体的 X/Z 尺寸要互换，见 {@link TerrainPart#localBox()}。
  */
 public enum TerrainType {
     TEXTBOOK("textbook", "课本", 0.70, 0.10, 0.90),

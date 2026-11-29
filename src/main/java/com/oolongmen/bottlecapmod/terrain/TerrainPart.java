@@ -4,11 +4,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 场地地形里的一个“零件”：同一种地形被放到某个格子里的某处，占一块精确的碰撞箱。
+ * 场地地形里的一个"零件"：同一种地形被放到某个格子里的某处，占一块精确的碰撞箱。
  *
  * 坐标全部是格内局部坐标（0.0 ~ 1.0），这样方块挪动/结构方块复制时不用换算。
  *
- * yaw 记录“正面朝向”，用 {@link net.minecraft.core.Direction#get2DDataValue()} 的编号：
+ * yaw 记录"正面朝向"，用 {@link net.minecraft.core.Direction#get2DDataValue()} 的编号：
  * 0 = 南(+Z)、1 = 西(-X)、2 = 北(-Z)、3 = 东(+X)。
  * 东西朝向时物体的 X/Z 尺寸互换，所以 localBox() 里会交换 width 与 depth。
  */
@@ -44,7 +44,7 @@ public record TerrainPart(
     /**
      * 这个零件是否完整落在 1×1×1 的格子里。
      *
-     * 这条判定非常重要：原版的实体碰撞只会去查“实体扇擦盒覆盖到的方块格”，
+     * 这条判定非常重要：原版的实体碰撞只会去查"实体扫掠盒覆盖到的方块格"，
      * 零件一旦伸出格，站在伸出部分上的实体会直接掉下去。
      */
     public boolean fitsInsideCell() {
