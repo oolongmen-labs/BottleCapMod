@@ -11,6 +11,10 @@ import net.minecraft.world.phys.AABB;
  * yaw 记录"正面朝向"，用 {@link net.minecraft.core.Direction#get2DDataValue()} 的编号：
  * 0 = 南(+Z)、1 = 西(-X)、2 = 北(-Z)、3 = 东(+X)。
  * 东西朝向时物体的 X/Z 尺寸互换，所以 localBox() 里会交换 width 与 depth。
+ *
+ * data 是可选的物品数据载荷（ItemStack#save 的结果），只有"带内容的物品"才用得上，
+ * 比如月光宝盒：盒子里的瓶盖和容量全靠它跟着零件走，拆方块时原样还原成物品。
+ * 普通地形（课本/练习册/笔袋）这里是 null。
  */
 public record TerrainPart(
         String type,
@@ -20,8 +24,15 @@ public record TerrainPart(
         double width,
         double height,
         double depth,
-        int yaw
+        int yaw,
+        CompoundTag data
 ) {
+
+    /** 不带数据载荷的普通地形零件。 */
+    public TerrainPart(String type, double x, double y, double z,
+                       double width, double height, double depth, int yaw) {
+        this(type, x, y, z, width, height, depth, yaw, null);
+    }
 
     /** 朝向东西时，物品横过来了：X 方向上占的是原来的 depth。 */
     public boolean swapsAxes() {
@@ -39,6 +50,19 @@ public record TerrainPart(
     /** 格内局部碰撞箱。 */
     public AABB localBox() {
         return new AABB(x, y, z, x + extentX(), y + height, z + extentZ());
+    }
+
+    /** 顶端中心（格内局部坐标），月光宝盒的 box-exists 标记就指这里。 */
+    public double topCenterX() {
+        return x + extentX() / 2.0D;
+    }
+
+    public double topCenterY() {
+        return y + height;
+    }
+
+    public double topCenterZ() {
+        return z + extentZ() / 2.0D;
     }
 
     /**
@@ -65,10 +89,16 @@ public record TerrainPart(
         tag.putDouble("H", height);
         tag.putDouble("D", depth);
         tag.putInt("Yaw", yaw);
+        if (data != null) {
+            tag.put("Data", data.copy());
+        }
         return tag;
     }
 
     public static TerrainPart fromTag(CompoundTag tag) {
+        CompoundTag data = tag.contains("Data", CompoundTag.TAG_COMPOUND)
+                ? tag.getCompound("Data").copy()
+                : null;
         return new TerrainPart(
                 tag.getString("Type"),
                 tag.getDouble("X"),
@@ -77,6 +107,7 @@ public record TerrainPart(
                 tag.getDouble("W"),
                 tag.getDouble("H"),
                 tag.getDouble("D"),
-                tag.getInt("Yaw"));
+                tag.getInt("Yaw"),
+                data);
     }
 }
