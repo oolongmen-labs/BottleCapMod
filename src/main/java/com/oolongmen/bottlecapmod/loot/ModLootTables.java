@@ -1,6 +1,7 @@
 package com.oolongmen.bottlecapmod.loot;
 
 import com.oolongmen.bottlecapmod.ModItems;
+import com.oolongmen.bottlecapmod.item.BottleCapItem;
 import com.oolongmen.bottlecapmod.item.CapMaterial;
 import net.fabricmc.fabric.api.loot.v2.LootTableEvents;
 import net.fabricmc.fabric.api.loot.v2.LootTableSource;
@@ -10,7 +11,8 @@ import net.minecraft.world.level.storage.loot.entries.EmptyLootItem;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 
-import java.util.List;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -22,10 +24,13 @@ import java.util.Set;
  *
  * 概率模型：一个池子 rolls=1，里面是"各类瓶盖条目 + 一个空条目"，
  * 权重比就是概率。空条目权重越高，出东西越少。
+ *
+ * 没装前置模组的材质（黄铜/树脂/辉夜石）不会进池子，
+ * 否则 LootItem 会指向一个不存在的物品，直接崩在加载期。
  */
 public final class ModLootTables {
 
-    /** 瓶盖模具：村庄所有职业房屋（不含 5 种住宅）。 */
+    /** 瓶子模具：村庄所有职业房屋（不含 5 种住宅）。 */
     private static final Set<ResourceLocation> VILLAGE_PROFESSION = Set.of(
             vanilla("chests/village/village_armorer"),
             vanilla("chests/village/village_butcher"),
@@ -64,18 +69,44 @@ public final class ModLootTables {
             vanilla("chests/bastion_hoglin_stable")
     );
 
-    /** 下界合金瓶盖不进箱子，只能锻造台获得。 */
-    private static final List<CapMaterial> LOOT_CAPS = List.of(
-            CapMaterial.PLASTIC,
-            CapMaterial.COPPER,
-            CapMaterial.IRON,
-            CapMaterial.GOLD,
-            CapMaterial.EMERALD,
-            CapMaterial.LAPIS,
-            CapMaterial.GLORYNIGHT,
-            CapMaterial.DIAMOND,
-            CapMaterial.OBSIDIAN
-    );
+    /** 村庄 / 前哨 / 府邸：平民箱子，塑料和铜占大头。 */
+    private static final Map<CapMaterial, Integer> COMMON_WEIGHTS = new EnumMap<>(CapMaterial.class);
+    /** 末地城 / 猪灵堡垒：高档箱子，钻石和绿宝石明显抬高。 */
+    private static final Map<CapMaterial, Integer> HIGH_WEIGHTS = new EnumMap<>(CapMaterial.class);
+
+    static {
+        // 下界合金不在任何表里：只能靠锻造台升级，不给箱子
+        COMMON_WEIGHTS.put(CapMaterial.PLASTIC, 40);
+        COMMON_WEIGHTS.put(CapMaterial.COCOPPER, 22);
+        COMMON_WEIGHTS.put(CapMaterial.IRON, 15);
+        COMMON_WEIGHTS.put(CapMaterial.GOLD, 8);
+        COMMON_WEIGHTS.put(CapMaterial.EMERALD, 5);
+        COMMON_WEIGHTS.put(CapMaterial.LAPIS, 6);
+        COMMON_WEIGHTS.put(CapMaterial.GLORYNIGHT, 3);
+        COMMON_WEIGHTS.put(CapMaterial.DIAMOND, 1);
+        COMMON_WEIGHTS.put(CapMaterial.OBSIDIAN, 3);
+        COMMON_WEIGHTS.put(CapMaterial.AMETHYST, 6);
+        COMMON_WEIGHTS.put(CapMaterial.CORK, 12);
+        COMMON_WEIGHTS.put(CapMaterial.BRASS, 5);
+        COMMON_WEIGHTS.put(CapMaterial.RESIN, 4);
+
+        HIGH_WEIGHTS.put(CapMaterial.PLASTIC, 2);
+        HIGH_WEIGHTS.put(CapMaterial.COCOPPER, 4);
+        HIGH_WEIGHTS.put(CapMaterial.IRON, 12);
+        HIGH_WEIGHTS.put(CapMaterial.GOLD, 10);
+        HIGH_WEIGHTS.put(CapMaterial.EMERALD, 16);
+        HIGH_WEIGHTS.put(CapMaterial.LAPIS, 12);
+        HIGH_WEIGHTS.put(CapMaterial.GLORYNIGHT, 6);
+        HIGH_WEIGHTS.put(CapMaterial.DIAMOND, 8);
+        HIGH_WEIGHTS.put(CapMaterial.OBSIDIAN, 12);
+        HIGH_WEIGHTS.put(CapMaterial.AMETHYST, 10);
+        HIGH_WEIGHTS.put(CapMaterial.CORK, 4);
+        HIGH_WEIGHTS.put(CapMaterial.BRASS, 8);
+        HIGH_WEIGHTS.put(CapMaterial.RESIN, 6);
+    }
+
+    private static final int COMMON_EMPTY = 100;
+    private static final int HIGH_EMPTY = 60;
 
     private ModLootTables() {
     }
@@ -104,14 +135,19 @@ public final class ModLootTables {
                 .add(EmptyLootItem.emptyItem().setWeight(3));
     }
 
-    private static LootPool.Builder capPool(int[] weights, int emptyWeight) {
+    private static LootPool.Builder capPool(Map<CapMaterial, Integer> weights, int emptyWeight) {
         LootPool.Builder pool = LootPool.lootPool().setRolls(ConstantValue.exactly(1.0F));
-        for (CapMaterial material : LOOT_CAPS) {
-            int weight = weights[material.ordinal()];
+        for (Map.Entry<CapMaterial, Integer> entry : weights.entrySet()) {
+            int weight = entry.getValue();
             if (weight <= 0) {
                 continue;
             }
-            pool.add(LootItem.lootTableItem(ModItems.cap(material)).setWeight(weight));
+            BottleCapItem item = ModItems.capOrNull(entry.getKey());
+            if (item == null) {
+                // 前置模组没装，这个材质根本没注册，跳过
+                continue;
+            }
+            pool.add(LootItem.lootTableItem(item).setWeight(weight));
         }
         pool.add(EmptyLootItem.emptyItem().setWeight(emptyWeight));
         return pool;
@@ -119,35 +155,5 @@ public final class ModLootTables {
 
     private static ResourceLocation vanilla(String path) {
         return new ResourceLocation("minecraft", path);
-    }
-
-    // ---- 权重表（按 CapMaterial.ordinal 排列；下界合金恒为 0，不参与）----
-
-    /** 村庄 / 前哨 / 府邸：平民箱子，塑料和铜占大头。 */
-    private static final int[] COMMON_WEIGHTS = weights(40, 22, 15, 8, 5, 6, 0, 1, 3, 0);
-    private static final int COMMON_EMPTY = 100;
-
-    /** 末地城 / 猪灵堡垒：高档箱子，钻石和绿宝石明显抬高。 */
-    private static final int[] HIGH_WEIGHTS = weights(2, 4, 12, 10, 16, 12, 0, 8, 12, 0);
-    private static final int HIGH_EMPTY = 60;
-
-    /**
-     * 按 CapMaterial 声明顺序填一张表，参数顺序：
-     * plastic, copper, iron, gold, emerald, lapis, glorynight, diamond, obsidian, netherite
-     */
-    private static int[] weights(int plastic, int copper, int iron, int gold, int emerald,
-                                 int lapis, int glorynight, int diamond, int obsidian, int netherite) {
-        int[] table = new int[CapMaterial.values().length];
-        table[CapMaterial.PLASTIC.ordinal()] = plastic;
-        table[CapMaterial.COPPER.ordinal()] = copper;
-        table[CapMaterial.IRON.ordinal()] = iron;
-        table[CapMaterial.GOLD.ordinal()] = gold;
-        table[CapMaterial.EMERALD.ordinal()] = emerald;
-        table[CapMaterial.LAPIS.ordinal()] = lapis;
-        table[CapMaterial.GLORYNIGHT.ordinal()] = glorynight;
-        table[CapMaterial.DIAMOND.ordinal()] = diamond;
-        table[CapMaterial.OBSIDIAN.ordinal()] = obsidian;
-        table[CapMaterial.NETHERITE.ordinal()] = netherite;
-        return table;
     }
 }
