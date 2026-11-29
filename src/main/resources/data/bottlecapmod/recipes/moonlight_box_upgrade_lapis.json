@@ -1,0 +1,8 @@
+{
+  "type": "bottlecapmod:moonlight_box_upgrade",
+  "group": "moonlight_box",
+  "box": "bottlecapmod:moonlight_box_lapis",
+  "ingredient": {
+    "item": "minecraft:lapis_lazuli"
+  }
+}
