@@ -14,5 +14,15 @@
   "item.bottlecapmod.amethyst_bottle_cap": "Amethyst Bottle Cap",
   "item.bottlecapmod.cork_bottle_cap": "Cork Stopper",
   "item.bottlecapmod.brass_bottle_cap": "Brass Bottle Cap",
-  "item.bottlecapmod.resin_bottle_cap": "Resin Bottle Cap"
+  "item.bottlecapmod.resin_bottle_cap": "Resin Bottle Cap",
+  "item.bottlecapmod.tin_bottle_cap": "Tin Bottle Cap",
+  "item.bottlecapmod.lead_bottle_cap": "Lead Bottle Cap",
+  "item.bottlecapmod.silver_bottle_cap": "Silver Bottle Cap",
+  "item.bottlecapmod.nickel_bottle_cap": "Nickel Bottle Cap",
+  "item.bottlecapmod.zinc_bottle_cap": "Zinc Bottle Cap",
+  "item.bottlecapmod.bronze_bottle_cap": "Bronze Bottle Cap",
+  "item.bottlecapmod.steel_bottle_cap": "Steel Bottle Cap",
+  "item.bottlecapmod.uranium_bottle_cap": "Uranium Bottle Cap",
+  "item.bottlecapmod.aluminum_bottle_cap": "Aluminum Bottle Cap",
+  "bottlecapmod.name.source": "%s (%s)"
 }

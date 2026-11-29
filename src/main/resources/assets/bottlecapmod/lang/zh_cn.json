@@ -14,5 +14,15 @@
   "item.bottlecapmod.amethyst_bottle_cap": "紫水晶瓶盖",
   "item.bottlecapmod.cork_bottle_cap": "软木塞",
   "item.bottlecapmod.brass_bottle_cap": "黄铜瓶盖",
-  "item.bottlecapmod.resin_bottle_cap": "树脂瓶盖"
+  "item.bottlecapmod.resin_bottle_cap": "树脂瓶盖",
+  "item.bottlecapmod.tin_bottle_cap": "锡瓶盖",
+  "item.bottlecapmod.lead_bottle_cap": "铅瓶盖",
+  "item.bottlecapmod.silver_bottle_cap": "银瓶盖",
+  "item.bottlecapmod.nickel_bottle_cap": "镍瓶盖",
+  "item.bottlecapmod.zinc_bottle_cap": "锌瓶盖",
+  "item.bottlecapmod.bronze_bottle_cap": "青铜瓶盖",
+  "item.bottlecapmod.steel_bottle_cap": "钢瓶盖",
+  "item.bottlecapmod.uranium_bottle_cap": "铀瓶盖",
+  "item.bottlecapmod.aluminum_bottle_cap": "铝瓶盖",
+  "bottlecapmod.name.source": "%s（%s）"
 }

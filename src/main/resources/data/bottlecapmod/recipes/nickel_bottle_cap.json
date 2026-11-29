@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "bottlecapmod:bottle_cap_mold"
+    },
+    {
+      "tag": "c:nickel_ingots"
+    }
+  ],
+  "result": {
+    "item": "bottlecapmod:nickel_bottle_cap",
+    "count": 1
+  }
+}
