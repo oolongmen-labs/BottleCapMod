@@ -10,5 +10,9 @@
   "item.bottlecapmod.diamond_bottle_cap": "Diamond Bottle Cap",
   "item.bottlecapmod.obsidian_bottle_cap": "Obsidian Bottle Cap",
   "item.bottlecapmod.netherite_bottle_cap": "Netherite Bottle Cap",
-  "item.bottlecapmod.bottle_cap_mold": "Bottle Cap Mold"
+  "item.bottlecapmod.bottle_cap_mold": "Bottle Cap Mold",
+  "item.bottlecapmod.amethyst_bottle_cap": "Amethyst Bottle Cap",
+  "item.bottlecapmod.cork_bottle_cap": "Cork Stopper",
+  "item.bottlecapmod.brass_bottle_cap": "Brass Bottle Cap",
+  "item.bottlecapmod.resin_bottle_cap": "Resin Bottle Cap"
 }

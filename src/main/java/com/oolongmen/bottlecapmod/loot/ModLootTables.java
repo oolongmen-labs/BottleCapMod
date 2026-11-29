@@ -77,7 +77,7 @@ public final class ModLootTables {
     static {
         // 下界合金不在任何表里：只能靠锻造台升级，不给箱子
         COMMON_WEIGHTS.put(CapMaterial.PLASTIC, 40);
-        COMMON_WEIGHTS.put(CapMaterial.COCOPPER, 22);
+        COMMON_WEIGHTS.put(CapMaterial.COPPER, 22);
         COMMON_WEIGHTS.put(CapMaterial.IRON, 15);
         COMMON_WEIGHTS.put(CapMaterial.GOLD, 8);
         COMMON_WEIGHTS.put(CapMaterial.EMERALD, 5);
@@ -91,7 +91,7 @@ public final class ModLootTables {
         COMMON_WEIGHTS.put(CapMaterial.RESIN, 4);
 
         HIGH_WEIGHTS.put(CapMaterial.PLASTIC, 2);
-        HIGH_WEIGHTS.put(CapMaterial.COCOPPER, 4);
+        HIGH_WEIGHTS.put(CapMaterial.COPPER, 4);
         HIGH_WEIGHTS.put(CapMaterial.IRON, 12);
         HIGH_WEIGHTS.put(CapMaterial.GOLD, 10);
         HIGH_WEIGHTS.put(CapMaterial.EMERALD, 16);

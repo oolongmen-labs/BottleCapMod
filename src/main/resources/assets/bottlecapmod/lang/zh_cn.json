@@ -10,5 +10,9 @@
   "item.bottlecapmod.diamond_bottle_cap": "钻石瓶盖",
   "item.bottlecapmod.obsidian_bottle_cap": "黑曜石瓶盖",
   "item.bottlecapmod.netherite_bottle_cap": "下界合金瓶盖",
-  "item.bottlecapmod.bottle_cap_mold": "瓶盖模具"
+  "item.bottlecapmod.bottle_cap_mold": "瓶盖模具",
+  "item.bottlecapmod.amethyst_bottle_cap": "紫水晶瓶盖",
+  "item.bottlecapmod.cork_bottle_cap": "软木塞",
+  "item.bottlecapmod.brass_bottle_cap": "黄铜瓶盖",
+  "item.bottlecapmod.resin_bottle_cap": "树脂瓶盖"
 }
