@@ -24,13 +24,16 @@ public class BottleCapMod implements ModInitializer {
 		// However, some things (like resources) may still be uninitialized.
 		// Proceed with mild caution.
 
+		ModBlocks.register();
+		ModBlockEntities.register();
 		ModItems.register();
 		ModEntities.register();
 		BottleCapThrowPayload.registerServerReceiver();
 		BottleCapHandThrowPayload.registerServerReceiver();
 		ModLootTables.register();
 
-		LOGGER.info("BottleCapMod loaded: {} bottle cap types registered", ModItems.caps().size());
+		LOGGER.info("BottleCapMod loaded: {} bottle cap types registered, {} terrain types registered",
+				ModItems.caps().size(), com.oolongmen.bottlecapmod.terrain.TerrainType.values().length);
 	}
 
 	public static ResourceLocation id(String path) {

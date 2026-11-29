@@ -4,6 +4,8 @@ import com.oolongmen.bottlecapmod.item.BottleCapItem;
 import com.oolongmen.bottlecapmod.item.BottleCapMoldItem;
 import com.oolongmen.bottlecapmod.item.CapMaterial;
 import com.oolongmen.bottlecapmod.item.CapTagSource;
+import com.oolongmen.bottlecapmod.terrain.TerrainItem;
+import com.oolongmen.bottlecapmod.terrain.TerrainType;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.Registry;
@@ -26,6 +28,7 @@ import java.util.Map;
  */
 public final class ModItems {
     private static final Map<CapMaterial, BottleCapItem> CAPS = new EnumMap<>(CapMaterial.class);
+    private static final Map<TerrainType, TerrainItem> TERRAIN = new EnumMap<>(TerrainType.class);
 
     public static final Item BOTTLE_CAP_MOLD = register("bottle_cap_mold", new BottleCapMoldItem());
 
@@ -49,6 +52,17 @@ public final class ModItems {
             })
             .build();
 
+    /** 场地地形单独一个物品栏，和瓶盖分开放。 */
+    public static final CreativeModeTab TERRAIN_TAB = FabricItemGroup.builder()
+            .icon(() -> new ItemStack(terrainItem(TerrainType.TEXTBOOK)))
+            .title(Component.translatable("itemGroup.bottlecapmod.terrain"))
+            .displayItems((parameters, output) -> {
+                for (TerrainType type : TerrainType.values()) {
+                    output.accept(terrainItem(type));
+                }
+            })
+            .build();
+
     private ModItems() {
     }
 
@@ -63,6 +77,11 @@ public final class ModItems {
             CAPS.put(material, register(material.itemId(), new BottleCapItem(material)));
         }
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, BottleCapMod.id("bottle_caps"), CAPS_TAB);
+
+        for (TerrainType type : TerrainType.values()) {
+            TERRAIN.put(type, register(type.id(), new TerrainItem(type)));
+        }
+        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, BottleCapMod.id("terrain"), TERRAIN_TAB);
     }
 
     /** 该材质是否具备注册条件。 */
@@ -82,6 +101,15 @@ public final class ModItems {
             throw new IllegalStateException("Cap material not registered: " + material);
         }
         return cap;
+    }
+
+    /** 取场地地形的放置物品；一定会注册，所以直接用。 */
+    public static TerrainItem terrainItem(TerrainType type) {
+        TerrainItem item = TERRAIN.get(type);
+        if (item == null) {
+            throw new IllegalStateException("Terrain type not registered: " + type);
+        }
+        return item;
     }
 
     public static Collection<BottleCapItem> caps() {

@@ -1,0 +1,76 @@
+package com.oolongmen.bottlecapmod.terrain;
+
+import com.oolongmen.bottlecapmod.BottleCapMod;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * 场地地形的种类表。
+ *
+ * 每种地形就是一个物品（课本 / 练习册 / 笔袋），尺寸在这里写死：
+ * width 沿 X（本地 +X），depth 沿 Z（本地 +Z），height 沿 Y，单位是“格”（1.0 = 一整格）。
+ * 所有尺寸都必须 ≤ 1，并且同一格内叠起来的总高度也不能超过 1 格。
+ */
+public enum TerrainType {
+    TEXTBOOK("textbook", "课本", 0.70, 0.10, 0.90),
+    WORKBOOK("workbook", "练习册", 0.66, 0.08, 0.86),
+    PENCIL_CASE("pencil_case", "笔袋", 0.80, 0.16, 0.34);
+
+    private static final Map<String, TerrainType> BY_ID = new HashMap<>();
+
+    static {
+        for (TerrainType type : values()) {
+            BY_ID.put(type.id, type);
+        }
+    }
+
+    private final String id;
+    private final String displayName;
+    private final double width;
+    private final double height;
+    private final double depth;
+
+    TerrainType(String id, String displayName, double width, double height, double depth) {
+        this.id = id;
+        this.displayName = displayName;
+        this.width = width;
+        this.height = height;
+        this.depth = depth;
+    }
+
+    /** 物品 ID，同时也是 NBT 里记录的种类名。 */
+    public String id() {
+        return id;
+    }
+
+    public String displayName() {
+        return displayName;
+    }
+
+    public double width() {
+        return width;
+    }
+
+    public double height() {
+        return height;
+    }
+
+    public double depth() {
+        return depth;
+    }
+
+    public String translationKey() {
+        return "item.bottlecapmod." + id;
+    }
+
+    /** 渲染用的方块图集贴图。 */
+    public ResourceLocation blockTexture() {
+        return BottleCapMod.id("block/terrain_" + id);
+    }
+
+    public static TerrainType byId(String id) {
+        return BY_ID.get(id);
+    }
+}
