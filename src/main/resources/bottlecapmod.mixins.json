@@ -3,7 +3,9 @@
 	"package": "com.oolongmen.bottlecapmod.mixin",
 	"compatibilityLevel": "JAVA_17",
 	"mixins": [
-		"ExampleMixin"
+		"ExampleMixin",
+		"ItemCraftingRemainderMixin",
+		"ItemEntityOwnerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

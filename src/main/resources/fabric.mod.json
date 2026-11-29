@@ -3,13 +3,13 @@
 	"id": "bottlecapmod",
 	"version": "${version}",
 	"name": "Bottle Cap Mod",
-	"description": "A Minecraft Mod that adds bottle caps to Minecraft. You can use them as toys, or even weapons!",
+	"description": "This is an example description! Tell everyone what your mod is about!",
 	"authors": [
 		"Me!"
 	],
 	"contact": {
-		"homepage": "https://github.com/oolongmen-labs/BottleCapMod",
-		"sources": "https://github.com/oolongmen-labs/BottleCapMod"
+		"homepage": "https://fabricmc.net/",
+		"sources": "https://github.com/FabricMC/fabric-example-mod"
 	},
 	"license": "CC0-1.0",
 	"icon": "assets/bottlecapmod/icon.png",
@@ -29,6 +29,10 @@
 			"environment": "client"
 		}
 	],
+	"suggests": {
+		"steelcloud-core": ">=0.1.0",
+		"steelcloud-society": "*"
+	},
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~1.20.1",

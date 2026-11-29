@@ -1,0 +1,173 @@
+package com.oolongmen.bottlecapmod.client;
+
+import com.oolongmen.bottlecapmod.entity.BottleCapEntity;
+import com.oolongmen.bottlecapmod.item.BottleCapItem;
+import com.oolongmen.bottlecapmod.net.BottleCapHandThrowPayload;
+import com.oolongmen.bottlecapmod.net.BottleCapThrowPayload;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+
+/**
+ * 客户端蓄力计时。
+ *
+ * 原版没有"按住右键某个实体"的状态，也没有"按住右键空放"的状态，
+ * 所以进度只能自己记。两种起点共用同一套计时：
+ *
+ *   ENTITY —— 准星指着地上一个放置状态的瓶盖，松手弹它；
+ *   HAND   —— 准星对着空气、副手拿着瓶盖，松手把手里那枚射出去。
+ *
+ * 进度是来回摆的三角波（和马的跳跃条一样）：0 → 1 用 20 tick，
+ * 1 → 0 再用 20 tick，玩家自己挑时机松手。
+ * 蓄力期间按 ← / → 会积累倾斜量，飞行时瓶盖朝倾斜一侧逐渐偏移。
+ */
+public final class BottleCapClientCharge {
+
+    /** 三角波单程长度（tick）。 */
+    private static final int HALF_PERIOD = 20;
+    /** 按住一次方向键每 tick 增加的倾斜量。 */
+    private static final float TILT_STEP = 0.08F;
+
+    private enum Mode {
+        NONE,
+        ENTITY,
+        HAND
+    }
+
+    private static boolean charging;
+    private static int ticks;
+    private static Mode mode = Mode.NONE;
+    private static int targetId = -1;
+    private static float hitY = 0.5F;
+    private static float tilt;
+
+    private BottleCapClientCharge() {
+    }
+
+    public static void register() {
+        ClientTickEvents.END_CLIENT_TICK.register(BottleCapClientCharge::tick);
+    }
+
+    private static void tick(Minecraft client) {
+        if (client.player == null || client.level == null) {
+            reset();
+            return;
+        }
+        // 打开界面就当取消，避免开背包时把瓶盖甩出去
+        if (client.screen != null) {
+            reset();
+            return;
+        }
+
+        if (client.options.keyUse.isDown()) {
+            if (charging) {
+                ticks++;
+                long window = client.getWindow().getWindow();
+                if (InputConstants.isKeyDown(window, InputConstants.KEY_LEFT)) {
+                    tilt -= TILT_STEP;
+                }
+                if (InputConstants.isKeyDown(window, InputConstants.KEY_RIGHT)) {
+                    tilt += TILT_STEP;
+                }
+                tilt = Math.max(-1.0F, Math.min(1.0F, tilt));
+            } else {
+                begin(client);
+            }
+            return;
+        }
+
+        if (!charging) {
+            return;
+        }
+
+        fire(client);
+        reset();
+    }
+
+    private static void begin(Minecraft client) {
+        if (client.hitResult instanceof EntityHitResult entityHit
+                && entityHit.getEntity() instanceof BottleCapEntity cap
+                && cap.isPlaced()) {
+            mode = Mode.ENTITY;
+            targetId = cap.getId();
+            hitY = relativeY(entityHit, cap);
+        } else if (isLookingAtAir(client) && offhandCap(client) != null) {
+            mode = Mode.HAND;
+            targetId = -1;
+            hitY = 0.5F;
+        } else {
+            return;
+        }
+        charging = true;
+        ticks = 0;
+        tilt = 0.0F;
+    }
+
+    private static void fire(Minecraft client) {
+        float power = power();
+        if (mode == Mode.ENTITY) {
+            if (targetId != -1
+                    && client.level != null
+                    && client.level.getEntity(targetId) instanceof BottleCapEntity cap
+                    && cap.isPlaced()) {
+                ClientPlayNetworking.send(new BottleCapThrowPayload(targetId, power, hitY, tilt));
+            }
+        } else if (mode == Mode.HAND) {
+            if (offhandCap(client) != null) {
+                ClientPlayNetworking.send(new BottleCapHandThrowPayload(power, tilt));
+            }
+        }
+    }
+
+    private static boolean isLookingAtAir(Minecraft client) {
+        return client.hitResult == null || client.hitResult.getType() == HitResult.Type.MISS;
+    }
+
+    private static BottleCapItem offhandCap(Minecraft client) {
+        if (client.player == null) {
+            return null;
+        }
+        return client.player.getOffhandItem().getItem() instanceof BottleCapItem cap ? cap : null;
+    }
+
+    /** 按下瞬间命中的点在瓶盖包围盒里的相对高度：点下沿接近 0，点上沿接近 1。 */
+    private static float relativeY(EntityHitResult hit, BottleCapEntity cap) {
+        AABB box = cap.getBoundingBox();
+        double height = box.maxY - box.minY;
+        if (height <= 1.0E-4D) {
+            return 0.5F;
+        }
+        double relative = (hit.getLocation().y - box.minY) / height;
+        return (float) Math.max(0.0D, Math.min(1.0D, relative));
+    }
+
+    private static void reset() {
+        charging = false;
+        ticks = 0;
+        mode = Mode.NONE;
+        targetId = -1;
+        hitY = 0.5F;
+        tilt = 0.0F;
+    }
+
+    public static boolean isCharging() {
+        return charging;
+    }
+
+    /** 当前倾斜量，-1..1。相机 roll 和弹道偏移都读这个值。 */
+    public static float tilt() {
+        return charging ? tilt : 0.0F;
+    }
+
+    /** 当前进度，0..1。 */
+    public static float power() {
+        int t = ticks % (HALF_PERIOD * 2);
+        return t <= HALF_PERIOD
+                ? t / (float) HALF_PERIOD
+                : 1.0F - (t - HALF_PERIOD) / (float) HALF_PERIOD;
+    }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "bottlecapmod:item/bottle_cap_mold"
+  }
+}

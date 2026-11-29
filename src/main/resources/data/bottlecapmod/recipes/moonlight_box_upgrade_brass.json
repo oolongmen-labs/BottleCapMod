@@ -1,0 +1,16 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "create"
+      ]
+    }
+  ],
+  "type": "bottlecapmod:moonlight_box_upgrade",
+  "group": "moonlight_box",
+  "box": "bottlecapmod:moonlight_box_brass",
+  "ingredient": {
+    "tag": "c:brass_ingots"
+  }
+}

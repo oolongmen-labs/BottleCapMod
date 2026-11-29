@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "bottlecapmod:block/terrain_block"
+    }
+  }
+}

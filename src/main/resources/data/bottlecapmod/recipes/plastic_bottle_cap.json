@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "bottlecapmod:bottle_cap_mold"
+    },
+    {
+      "item": "bottlecapmod:plastic"
+    }
+  ],
+  "result": {
+    "item": "bottlecapmod:plastic_bottle_cap",
+    "count": 1
+  }
+}

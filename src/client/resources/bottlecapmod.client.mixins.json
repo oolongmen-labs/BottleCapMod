@@ -3,7 +3,9 @@
 	"package": "com.oolongmen.bottlecapmod.client.mixin",
 	"compatibilityLevel": "JAVA_17",
 	"client": [
-		"ExampleClientMixin"
+		"ExampleClientMixin",
+		"GuiExperienceBarMixin",
+		"GameRendererTiltMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -1,0 +1,90 @@
+package com.oolongmen.bottlecapmod.item;
+
+import com.oolongmen.bottlecapmod.entity.BottleCapEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * 瓶盖物品。耐久由 {@link CapMaterial#durability()} 决定，带耐久的物品自动不可堆叠。
+ *
+ * 右键方块 = 把自己放下去变成一个可弹射的实体；
+ * 放下去之后按住右键蓄力、松手弹射，由 {@link com.oolongmen.bottlecapmod.net.BottleCapThrowPayload} 驱动。
+ * 副手拿着瓶盖对空气右键 = 直接把手里这枚射出去，由 {@link com.oolongmen.bottlecapmod.net.BottleCapHandThrowPayload} 执行。
+ */
+public class BottleCapItem extends Item {
+
+    private final CapMaterial material;
+
+    public BottleCapItem(CapMaterial material) {
+        super(new Item.Properties().durability(material.durability()));
+        this.material = material;
+    }
+
+    public CapMaterial material() {
+        return material;
+    }
+
+    /**
+     * 通用标签材质在名字后面补上“原材料实际由谁提供”，
+     * 因为同一个标签可能被多家模组填充，只有运行时才知道。
+     */
+    @Override
+    public Component getName(ItemStack stack) {
+        Component base = super.getName(stack);
+        String source = CapTagSource.sourceMod(material);
+        if (source == null) {
+            return base;
+        }
+        return Component.translatable("bottlecapmod.name.source", base, source);
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        Level level = context.getLevel();
+        if (level.isClientSide) {
+            return InteractionResult.SUCCESS;
+        }
+
+        BlockPos target = context.getClickedPos().relative(context.getClickedFace());
+        Vec3 spawnPos = new Vec3(
+                target.getX() + 0.5D,
+                target.getY() + 0.02D,
+                target.getZ() + 0.5D);
+
+        BottleCapEntity cap = BottleCapEntity.create(level, spawnPos, context.getItemInHand().copy());
+        Player player = context.getPlayer();
+        if (player != null) {
+            cap.setOwner(player.getUUID());
+        }
+        level.addFreshEntity(cap);
+
+        context.getItemInHand().shrink(1);
+        level.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z,
+                SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.NEUTRAL, 0.5F, 1.2F);
+        return InteractionResult.SUCCESS;
+    }
+
+    /**
+     * 对空气右键。只认副手：蓄力和发射全部由客户端计时器负责
+     * （见 BottleCapClientCharge），这里只是把这次点击吃掉，
+     * 免得原版按住右键的重复调用去做别的事。
+     */
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        if (hand == InteractionHand.OFF_HAND) {
+            return InteractionResultHolder.success(player.getItemInHand(hand));
+        }
+        return InteractionResultHolder.pass(player.getItemInHand(hand));
+    }
+}
