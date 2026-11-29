@@ -23,12 +23,12 @@ import java.util.List;
  * 场地地形的放置物品。
  *
  * 放置规则（全部在服务端判定）：
- *  1. 点在已有的场地地形上、且没有潜行 -> 合并进同一个方块，堆在现有零件顶上；
- *  2. 其余情况 -> 在点击面相邻的格子新建一个方块；
+ *  1. 点在已有的场地地形上、且没有潜行 → 合并进同一个方块，堆在现有零件顶上；
+ *  2. 其余情况 → 在点击面相邻的格子新建一个方块；
  *  3. 位置取自点击点在该格内的局部坐标（水平方向按点击点居中，再夹进格内）；
- *  4. 合并后的碰撞箱一旦超过 1x1x1 -> 判定失败，提示“没有足够的空间”；
- *  5. 目标位置与已有实体相交 -> 同样判定失败；
- *  6. 朝向取玩家水平朝向，物体的“正面”指向玩家面朝的方向。
+ *  4. 合并后的碰撞箱一旦超过 1×1×1 → 判定失败，提示"没有足够的空间"；
+ *  5. 目标位置与已有实体相交 → 同样判定失败；
+ *  6. 朝向取玩家水平朝向，物体的"正面"指向玩家面朝的方向。
  */
 public class TerrainItem extends Item {
 
@@ -74,7 +74,7 @@ public class TerrainItem extends Item {
             if (!target.canBeReplaced()) {
                 return fail(player, "bottlecapmod.terrain.blocked");
             }
-            // 只能放在“有地面”的位置上，避免浮在半空
+            // 只能放在"有地面"的位置上，避免浮在半空
             BlockPos below = cell.below();
             BlockState belowState = level.getBlockState(below);
             boolean supported = belowState.getBlock() instanceof TerrainBlock

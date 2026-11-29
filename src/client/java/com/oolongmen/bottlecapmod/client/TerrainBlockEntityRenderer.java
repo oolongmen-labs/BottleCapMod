@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.world.level.Level;
@@ -104,9 +105,9 @@ public class TerrainBlockEntityRenderer implements BlockEntityRenderer<TerrainBl
                              float cx, float cy, float cz,
                              float dx, float dy, float dz) {
         vertex(consumer, matrix, normal, ax, ay, az, u0, v0, nx, ny, nz, light, overlay);
-        vertex(consumer, matrix, normal, bx, by, bz, u1, v0, nx, ny, nz, light, overlay);
+        vertex(consumer, matrix, normal, bx, by, bz, u0, v1, nx, ny, nz, light, overlay);
         vertex(consumer, matrix, normal, cx, cy, cz, u1, v1, nx, ny, nz, light, overlay);
-        vertex(consumer, matrix, normal, dx, dy, dz, u0, v1, nx, ny, nz, light, overlay);
+        vertex(consumer, matrix, normal, dx, dy, dz, u1, v0, nx, ny, nz, light, overlay);
     }
 
     private static void vertex(VertexConsumer consumer, Matrix4f matrix, Matrix3f normal,
