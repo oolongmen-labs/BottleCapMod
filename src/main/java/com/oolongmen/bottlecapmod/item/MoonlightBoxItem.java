@@ -20,6 +20,9 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
+import com.oolongmen.bottlecapmod.BottleCapConfig;
+
+
 import com.oolongmen.bottlecapmod.terrain.TerrainPlacer;
 import com.oolongmen.bottlecapmod.terrain.TerrainType;
 
@@ -45,9 +48,8 @@ public class MoonlightBoxItem extends Item {
     public static final String TAG_CAPACITY = "Capacity";
     public static final String TAG_ITEMS = "Items";
 
-    public static final int DEFAULT_CAPACITY = 8;
-    public static final int CAPACITY_STEP = 8;
-    public static final int MAX_CAPACITY = 64;
+    // 容量相关的数值全部来自 config/bottlecapmod.json，这里是默认值文档：
+    // 初始 8 / 每次扩容 +8 / 上限 64（见 BottleCapConfig#boxDefaultCapacity 等）。
 
     private final MoonlightBoxTier tier;
 
@@ -79,11 +81,13 @@ public class MoonlightBoxItem extends Item {
 
     public static int capacity(ItemStack stack) {
         CompoundTag tag = stack.getTag();
-        int value = tag == null ? DEFAULT_CAPACITY : tag.getInt(TAG_CAPACITY);
-        if (value < DEFAULT_CAPACITY) {
-            return DEFAULT_CAPACITY;
+        int fallback = BottleCapConfig.boxDefaultCapacity();
+        int max = BottleCapConfig.boxMaxCapacity();
+        int value = tag == null ? fallback : tag.getInt(TAG_CAPACITY);
+        if (value < fallback) {
+            return fallback;
         }
-        return Math.min(value, MAX_CAPACITY);
+        return Math.min(value, max);
     }
 
     public static ListTag items(ItemStack stack) {
@@ -113,7 +117,8 @@ public class MoonlightBoxItem extends Item {
 
     /** 把容量夹到合法范围并写回；扩容配方用。 */
     public static void setCapacity(ItemStack stack, int value) {
-        int clamped = Math.max(DEFAULT_CAPACITY, Math.min(MAX_CAPACITY, value));
+        int fallback = BottleCapConfig.boxDefaultCapacity();
+        int clamped = Math.max(fallback, Math.min(BottleCapConfig.boxMaxCapacity(), value));
         stack.getOrCreateTag().putInt(TAG_CAPACITY, clamped);
     }
 

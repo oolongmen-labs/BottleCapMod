@@ -64,8 +64,10 @@ public enum MoonlightBoxTier {
     // 22
     NETHERITE(CapMaterial.NETHERITE);  // 512
 
-    /** 盒子的等级跨度：只能装比自身高 2 级的瓶盖。 */
-    public static final int STORE_HEAD_ROOM = 2;
+    /** 盒子的等级跨度：默认 2，实际取值见 config/bottlecapmod.json 的 store_head_room。 */
+    public static int storeHeadRoom() {
+        return com.oolongmen.bottlecapmod.BottleCapConfig.boxStoreHeadRoom();
+    }
 
     private static final Map<CapMaterial, Integer> BY_MATERIAL = new HashMap<>();
 
@@ -106,12 +108,12 @@ public enum MoonlightBoxTier {
     /** 这个盒子能不能装该材质的瓶盖。 */
     public boolean canStore(CapMaterial cap) {
         int capIndex = indexOf(cap);
-        return capIndex >= 0 && capIndex <= index() + STORE_HEAD_ROOM;
+        return capIndex >= 0 && capIndex <= index() + storeHeadRoom();
     }
 
     /** 可存范围内的最高等级（用于 tooltip）。 */
     public CapMaterial topStorable() {
-        int cap = Math.min(index() + STORE_HEAD_ROOM, values().length - 1);
+        int cap = Math.min(index() + storeHeadRoom(), values().length - 1);
         return values()[cap].material;
     }
 
