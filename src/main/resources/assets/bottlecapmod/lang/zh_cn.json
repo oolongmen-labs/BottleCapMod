@@ -24,5 +24,11 @@
   "item.bottlecapmod.steel_bottle_cap": "钢瓶盖",
   "item.bottlecapmod.uranium_bottle_cap": "铀瓶盖",
   "item.bottlecapmod.aluminum_bottle_cap": "铝瓶盖",
-  "bottlecapmod.name.source": "%s（%s）"
+  "bottlecapmod.name.source": "%s（%s）",
+  "itemGroup.bottlecapmod.terrain": "场地地形",
+  "item.bottlecapmod.textbook": "课本",
+  "item.bottlecapmod.workbook": "练习册",
+  "item.bottlecapmod.pencil_case": "笔袋",
+  "bottlecapmod.terrain.no_space": "放置失败：没有足够的空间，请按下潜行键重新放置",
+  "bottlecapmod.terrain.blocked": "放置失败：这个位置已经被占用了"
 }

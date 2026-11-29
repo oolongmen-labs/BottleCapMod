@@ -24,5 +24,11 @@
   "item.bottlecapmod.steel_bottle_cap": "Steel Bottle Cap",
   "item.bottlecapmod.uranium_bottle_cap": "Uranium Bottle Cap",
   "item.bottlecapmod.aluminum_bottle_cap": "Aluminum Bottle Cap",
-  "bottlecapmod.name.source": "%s (%s)"
+  "bottlecapmod.name.source": "%s (%s)",
+  "itemGroup.bottlecapmod.terrain": "Field Terrain",
+  "item.bottlecapmod.textbook": "Textbook",
+  "item.bottlecapmod.workbook": "Workbook",
+  "item.bottlecapmod.pencil_case": "Pencil Case",
+  "bottlecapmod.terrain.no_space": "Placement failed: no room left here - sneak to place it again",
+  "bottlecapmod.terrain.blocked": "Placement failed: this spot is already occupied"
 }
