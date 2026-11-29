@@ -4,6 +4,7 @@ import com.oolongmen.bottlecapmod.ModItems;
 import com.oolongmen.bottlecapmod.item.BottleCapItem;
 import com.oolongmen.bottlecapmod.item.CapMaterial;
 import com.oolongmen.bottlecapmod.item.CapTagSource;
+import com.oolongmen.bottlecapmod.BottleCapConfig;
 import com.oolongmen.bottlecapmod.item.MoonlightBoxItem;
 import com.oolongmen.bottlecapmod.item.MoonlightBoxTier;
 import net.fabricmc.fabric.api.loot.v2.LootTableEvents;
@@ -233,8 +234,8 @@ public final class ModLootTables {
                 higherCap = sameCap;
             }
 
-            for (int capacity : new int[]{MoonlightBoxItem.DEFAULT_CAPACITY,
-                    MoonlightBoxItem.DEFAULT_CAPACITY + MoonlightBoxItem.CAPACITY_STEP}) {
+            for (int capacity : new int[]{BottleCapConfig.boxDefaultCapacity(),
+                    BottleCapConfig.boxDefaultCapacity() + BottleCapConfig.boxCapacityStep()}) {
                 addBoxVariant(pool, box, weight * 3, capacity, null);
                 addBoxVariant(pool, box, weight, capacity, sameCap);
                 addBoxVariant(pool, box, weight, capacity, higherCap);
