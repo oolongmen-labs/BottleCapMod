@@ -64,6 +64,9 @@ public final class ModItems {
             .title(Component.translatable("itemGroup.bottlecapmod.terrain"))
             .displayItems((parameters, output) -> {
                 for (TerrainType type : TerrainType.values()) {
+                    if (!type.hasItem()) {
+                        continue;
+                    }
                     output.accept(terrainItem(type));
                 }
             })
@@ -110,6 +113,10 @@ public final class ModItems {
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, BottleCapMod.id("moonlight_boxes"), BOX_TAB);
 
         for (TerrainType type : TerrainType.values()) {
+            if (!type.hasItem()) {
+                // 月光宝盒这类"只作为零件存在"的种类，物品由各自的 Item 注册
+                continue;
+            }
             TERRAIN.put(type, register(type.id(), new TerrainItem(type)));
         }
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, BottleCapMod.id("terrain"), TERRAIN_TAB);
