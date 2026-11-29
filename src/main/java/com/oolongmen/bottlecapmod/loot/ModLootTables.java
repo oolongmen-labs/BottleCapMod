@@ -22,7 +22,7 @@ import java.util.Set;
  * 而是在运行时通过 Fabric 的 LootTableEvents.MODIFY 追加一个独立池子，
  * 原版内容完全不受影响。
  *
- * 概率模型：一个池子 rolls=1，里面是"各类瓶盖条目 + 一个空条目"，
+ * 概率模型：一个池子 rolls=1，里面是“各类瓶盖条目 + 一个空条目”，
  * 权重比就是概率。空条目权重越高，出东西越少。
  *
  * 没装前置模组的材质（黄铜/树脂/辉夜石）不会进池子，
@@ -89,6 +89,14 @@ public final class ModLootTables {
         COMMON_WEIGHTS.put(CapMaterial.CORK, 12);
         COMMON_WEIGHTS.put(CapMaterial.BRASS, 5);
         COMMON_WEIGHTS.put(CapMaterial.RESIN, 4);
+        COMMON_WEIGHTS.put(CapMaterial.TIN, 6);
+        COMMON_WEIGHTS.put(CapMaterial.LEAD, 3);
+        COMMON_WEIGHTS.put(CapMaterial.SILVER, 4);
+        COMMON_WEIGHTS.put(CapMaterial.NICKEL, 3);
+        COMMON_WEIGHTS.put(CapMaterial.ZINC, 5);
+        COMMON_WEIGHTS.put(CapMaterial.BRONZE, 3);
+        COMMON_WEIGHTS.put(CapMaterial.STEEL, 1);
+        COMMON_WEIGHTS.put(CapMaterial.ALUMINUM, 6);
 
         HIGH_WEIGHTS.put(CapMaterial.PLASTIC, 2);
         HIGH_WEIGHTS.put(CapMaterial.COPPER, 4);
@@ -103,6 +111,15 @@ public final class ModLootTables {
         HIGH_WEIGHTS.put(CapMaterial.CORK, 4);
         HIGH_WEIGHTS.put(CapMaterial.BRASS, 8);
         HIGH_WEIGHTS.put(CapMaterial.RESIN, 6);
+        HIGH_WEIGHTS.put(CapMaterial.TIN, 4);
+        HIGH_WEIGHTS.put(CapMaterial.LEAD, 5);
+        HIGH_WEIGHTS.put(CapMaterial.SILVER, 8);
+        HIGH_WEIGHTS.put(CapMaterial.NICKEL, 6);
+        HIGH_WEIGHTS.put(CapMaterial.ZINC, 4);
+        HIGH_WEIGHTS.put(CapMaterial.BRONZE, 6);
+        HIGH_WEIGHTS.put(CapMaterial.STEEL, 6);
+        HIGH_WEIGHTS.put(CapMaterial.URANIUM, 3);
+        HIGH_WEIGHTS.put(CapMaterial.ALUMINUM, 4);
     }
 
     private static final int COMMON_EMPTY = 100;

@@ -2,6 +2,7 @@ package com.oolongmen.bottlecapmod.item;
 
 import com.oolongmen.bottlecapmod.entity.BottleCapEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -32,6 +33,20 @@ public class BottleCapItem extends Item {
 
     public CapMaterial material() {
         return material;
+    }
+
+    /**
+     * 通用标签材质在名字后面补上“原材料实际由谁提供”，
+     * 因为同一个标签可能被多家模组填充，只有运行时才知道。
+     */
+    @Override
+    public Component getName(ItemStack stack) {
+        Component base = super.getName(stack);
+        String source = CapTagSource.sourceMod(material);
+        if (source == null) {
+            return base;
+        }
+        return Component.translatable("bottlecapmod.name.source", base, source);
     }
 
     @Override

@@ -3,6 +3,7 @@ package com.oolongmen.bottlecapmod;
 import com.oolongmen.bottlecapmod.item.BottleCapItem;
 import com.oolongmen.bottlecapmod.item.BottleCapMoldItem;
 import com.oolongmen.bottlecapmod.item.CapMaterial;
+import com.oolongmen.bottlecapmod.item.CapTagSource;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.Registry;
@@ -35,9 +36,14 @@ public final class ModItems {
             .displayItems((parameters, output) -> {
                 for (CapMaterial material : CapMaterial.values()) {
                     BottleCapItem cap = CAPS.get(material);
-                    if (cap != null) {
-                        output.accept(cap);
+                    if (cap == null) {
+                        continue;
                     }
+                    // 标签材质只有在真正有模组提供该标签时才露出来
+                    if (!CapTagSource.available(material)) {
+                        continue;
+                    }
+                    output.accept(cap);
                 }
                 output.accept(BOTTLE_CAP_MOLD);
             })
