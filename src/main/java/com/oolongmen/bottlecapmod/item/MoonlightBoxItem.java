@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -16,7 +17,11 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+
+import com.oolongmen.bottlecapmod.terrain.TerrainPlacer;
+import com.oolongmen.bottlecapmod.terrain.TerrainType;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -26,7 +31,8 @@ import java.util.Map;
 /**
  * 月光宝盒：一个可以装瓶盖的容器，交互逻辑照抄收纳袋，但只在物品栏界面里生效。
  *
- * 故意不覆写 use()/useOn()，右键保持原版行为——以后要给盒子加"放置"功能时不会冲突。
+ * 右键方块 = 把它放置成场地地形（useOn），整份 NBT 跟着零件走；
+ * 物品栏内的存取只走 GUI 覆写，两者互不干扰。
  *
  * NBT：
  *   Capacity : int     容量（8 起，每级 +8，上限 64），缺省按 8 算
@@ -52,6 +58,21 @@ public class MoonlightBoxItem extends Item {
 
     public MoonlightBoxTier tier() {
         return tier;
+    }
+
+    // ---------------------------------------------------------------- 放置成地形
+
+    /**
+     * 右键方块 = 把这个盒子放到地上，成为一块"场地地形"零件。
+     *
+     * 盒子的整份 NBT（容量 + 里面的瓶盖）会作为零件的 data 一起存下去，
+     * 拆掉地形时原样还原成一枚物品，内容不丢。
+     * 物品栏里的存取仍然只走 GUI（overrideStackedOnOther / overrideOtherStackedOnMe），两边不冲突。
+     */
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        CompoundTag data = context.getItemInHand().save(new CompoundTag());
+        return TerrainPlacer.place(context, TerrainType.MOONLIGHT_BOX, data, SoundEvents.BUNDLE_INSERT);
     }
 
     // ---------------------------------------------------------------- 数据读写
