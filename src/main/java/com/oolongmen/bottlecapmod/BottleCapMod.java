@@ -26,14 +26,16 @@ public class BottleCapMod implements ModInitializer {
 
 		ModBlocks.register();
 		ModBlockEntities.register();
+		ModRecipes.register();
 		ModItems.register();
 		ModEntities.register();
 		BottleCapThrowPayload.registerServerReceiver();
 		BottleCapHandThrowPayload.registerServerReceiver();
 		ModLootTables.register();
 
-		LOGGER.info("BottleCapMod loaded: {} bottle cap types registered, {} terrain types registered",
-				ModItems.caps().size(), com.oolongmen.bottlecapmod.terrain.TerrainType.values().length);
+		LOGGER.info("BottleCapMod loaded: {} bottle cap types, {} moonlight boxes, {} terrain types registered",
+				ModItems.caps().size(), ModItems.boxes().size(),
+				com.oolongmen.bottlecapmod.terrain.TerrainType.values().length);
 	}
 
 	public static ResourceLocation id(String path) {

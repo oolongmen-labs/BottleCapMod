@@ -4,6 +4,8 @@ import com.oolongmen.bottlecapmod.item.BottleCapItem;
 import com.oolongmen.bottlecapmod.item.BottleCapMoldItem;
 import com.oolongmen.bottlecapmod.item.CapMaterial;
 import com.oolongmen.bottlecapmod.item.CapTagSource;
+import com.oolongmen.bottlecapmod.item.MoonlightBoxItem;
+import com.oolongmen.bottlecapmod.item.MoonlightBoxTier;
 import com.oolongmen.bottlecapmod.terrain.TerrainItem;
 import com.oolongmen.bottlecapmod.terrain.TerrainType;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
@@ -28,9 +30,13 @@ import java.util.Map;
  */
 public final class ModItems {
     private static final Map<CapMaterial, BottleCapItem> CAPS = new EnumMap<>(CapMaterial.class);
+    private static final Map<MoonlightBoxTier, MoonlightBoxItem> BOXES = new EnumMap<>(MoonlightBoxTier.class);
     private static final Map<TerrainType, TerrainItem> TERRAIN = new EnumMap<>(TerrainType.class);
 
     public static final Item BOTTLE_CAP_MOLD = register("bottle_cap_mold", new BottleCapMoldItem());
+
+    /** 塑料：最低等级瓶盖的原料，由黏液球 + 煤炭合成。 */
+    public static final Item PLASTIC = register("plastic", new Item(new Item.Properties()));
 
     /** 独立的创造模式物品栏，所有物品都放在这里，不混进原版栏目。 */
     public static final CreativeModeTab CAPS_TAB = FabricItemGroup.builder()
@@ -63,6 +69,21 @@ public final class ModItems {
             })
             .build();
 
+    /** 月光宝盒单独一个物品栏：盒子有 20 多档，和瓶盖挤在一起会太乱。 */
+    public static final CreativeModeTab BOX_TAB = FabricItemGroup.builder()
+            .icon(() -> new ItemStack(boxItem(MoonlightBoxTier.PLASTIC)))
+            .title(Component.translatable("itemGroup.bottlecapmod.moonlight_boxes"))
+            .displayItems((parameters, output) -> {
+                output.accept(PLASTIC);
+                for (MoonlightBoxTier tier : MoonlightBoxTier.values()) {
+                    MoonlightBoxItem box = BOXES.get(tier);
+                    if (box != null) {
+                        output.accept(box);
+                    }
+                }
+            })
+            .build();
+
     private ModItems() {
     }
 
@@ -77,6 +98,16 @@ public final class ModItems {
             CAPS.put(material, register(material.itemId(), new BottleCapItem(material)));
         }
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, BottleCapMod.id("bottle_caps"), CAPS_TAB);
+
+        for (MoonlightBoxTier tier : MoonlightBoxTier.values()) {
+            if (!tier.available()) {
+                BottleCapMod.LOGGER.info("Skipping {}: its cap material is not available", tier.boxId());
+                continue;
+            }
+            BOXES.put(tier, register(tier.boxId(),
+                    new MoonlightBoxItem(tier, new Item.Properties().stacksTo(1))));
+        }
+        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, BottleCapMod.id("moonlight_boxes"), BOX_TAB);
 
         for (TerrainType type : TerrainType.values()) {
             TERRAIN.put(type, register(type.id(), new TerrainItem(type)));
@@ -101,6 +132,23 @@ public final class ModItems {
             throw new IllegalStateException("Cap material not registered: " + material);
         }
         return cap;
+    }
+
+    /** 取月光宝盒物品；该等级因前置模组缺失而没注册时返回 null。 */
+    public static MoonlightBoxItem boxOrNull(MoonlightBoxTier tier) {
+        return BOXES.get(tier);
+    }
+
+    public static MoonlightBoxItem boxItem(MoonlightBoxTier tier) {
+        MoonlightBoxItem box = BOXES.get(tier);
+        if (box == null) {
+            throw new IllegalStateException("Moonlight box not registered: " + tier);
+        }
+        return box;
+    }
+
+    public static Collection<MoonlightBoxItem> boxes() {
+        return Collections.unmodifiableCollection(BOXES.values());
     }
 
     /** 取场地地形的放置物品；一定会注册，所以直接用。 */
