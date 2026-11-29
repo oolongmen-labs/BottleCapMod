@@ -43,12 +43,17 @@ public class BottleCapEntity extends Entity {
     public static final byte STATE_PLACED = 0;
     public static final byte STATE_FLYING = 1;
 
+    /** 掉落物上的归属标记：只有写进去的那个玩家能捡。 */
+    public static final String OWNER_TAG = "BottleCapOwner";
+
     private static final EntityDataAccessor<ItemStack> DATA_STACK =
             SynchedEntityData.defineId(BottleCapEntity.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<Byte> DATA_STATE =
             SynchedEntityData.defineId(BottleCapEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> DATA_WEAPON =
             SynchedEntityData.defineId(BottleCapEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Float> DATA_TILT =
+            SynchedEntityData.defineId(BottleCapEntity.class, EntityDataSerializers.FLOAT);
 
     /** 每 tick 的重力，比原版物品轻一点，飞得更远。 */
     private static final double GRAVITY = 0.02D;
@@ -68,11 +73,16 @@ public class BottleCapEntity extends Entity {
     private static final double WEAPON_MIN_SPEED = 0.70D;
     private static final double WEAPON_MAX_SPEED = 1.90D;
 
-    /** 撞方块已经反弹的次数。 */
+    /** 点最下沿时给的初始竖直速度，对应最高点约 1.5 格。 */
+    private static final double LIFT_MAX = 0.245D;
+    /** 蓄力倾斜每 tick 给的侧向加速度。 */
+    private static final double DRIFT_ACCEL = 0.006D;
+
+    /** 撞方块/实体已经反弹的次数。 */
     private int bounceCount;
     /** 被左键累积的伤害。 */
     private float accumulatedDamage;
-    /** 弹射者，用来豁免"不能打到自己"。 */
+    /** 弹射者兼所有者，用来豁免"不能打到自己"，也用来锁掉落物。 */
     private UUID ownerUuid;
 
     public BottleCapEntity(EntityType<?> type, Level level) {
@@ -88,6 +98,7 @@ public class BottleCapEntity extends Entity {
         this.entityData.define(DATA_STACK, ItemStack.EMPTY);
         this.entityData.define(DATA_STATE, STATE_PLACED);
         this.entityData.define(DATA_WEAPON, false);
+        this.entityData.define(DATA_TILT, 0.0F);
     }
 
     public ItemStack getStack() {
@@ -114,9 +125,26 @@ public class BottleCapEntity extends Entity {
         return state() == STATE_FLYING;
     }
 
-    /** 这次飞行是不是剑弹射（决定能不能造成伤害）。 */
+    /** 这次飞行是不是武器弹射（决定能不能造成伤害）。 */
     public boolean isWeaponThrow() {
         return this.entityData.get(DATA_WEAPON);
+    }
+
+    /** 蓄力时倾斜的量，-1..1，正值为向右手侧偏。 */
+    public float tilt() {
+        return this.entityData.get(DATA_TILT);
+    }
+
+    public void setTilt(float tilt) {
+        this.entityData.set(DATA_TILT, Math.max(-1.0F, Math.min(1.0F, tilt)));
+    }
+
+    public UUID ownerUuid() {
+        return this.ownerUuid;
+    }
+
+    public void setOwner(UUID ownerUuid) {
+        this.ownerUuid = ownerUuid;
     }
 
     /** 当前瓶盖的材质；物品不正常时退回塑料，保证不崩。 */
@@ -139,6 +167,7 @@ public class BottleCapEntity extends Entity {
         }
         tag.putByte("State", state());
         tag.putBoolean("WeaponThrow", isWeaponThrow());
+        tag.putFloat("Tilt", tilt());
         tag.putInt("Bounces", this.bounceCount);
         tag.putFloat("DamageAccum", this.accumulatedDamage);
         if (this.ownerUuid != null) {
@@ -153,6 +182,7 @@ public class BottleCapEntity extends Entity {
         }
         setState(tag.getByte("State"));
         this.entityData.set(DATA_WEAPON, tag.getBoolean("WeaponThrow"));
+        setTilt(tag.getFloat("Tilt"));
         this.bounceCount = tag.getInt("Bounces");
         this.accumulatedDamage = tag.getFloat("DamageAccum");
         if (tag.hasUUID("Owner")) {
@@ -170,7 +200,27 @@ public class BottleCapEntity extends Entity {
         }
     }
 
+    /**
+     * 蓄力倾斜带来的侧向漂移：每 tick 沿"当前速度方向的右侧"加一点加速度。
+     * 用当前速度方向算右侧，所以轨迹是越飞越弯的弧线，而不是整体平移。
+     */
+    private void applyTiltDrift() {
+        float tilt = tilt();
+        if (tilt == 0.0F) {
+            return;
+        }
+        Vec3 motion = getDeltaMovement();
+        Vec3 horizontal = new Vec3(motion.x, 0.0D, motion.z);
+        if (horizontal.lengthSqr() < 1.0E-4D) {
+            return;
+        }
+        Vec3 right = new Vec3(-horizontal.z, 0.0D, horizontal.x).normalize();
+        setDeltaMovement(motion.add(right.scale(tilt * DRIFT_ACCEL)));
+    }
+
     private void tickFlight() {
+        applyTiltDrift();
+
         Vec3 motion = getDeltaMovement();
         motion = new Vec3(motion.x * DRAG, (motion.y - GRAVITY) * DRAG, motion.z * DRAG);
 
@@ -286,6 +336,12 @@ public class BottleCapEntity extends Entity {
             target.push(normal.x * 0.4D, 0.1D, normal.z * 0.4D);
             level().playSound(null, getX(), getY(), getZ(),
                     SoundEvents.SHIELD_BLOCK, SoundSource.NEUTRAL, 0.6F, 1.0F);
+
+            // 只有真正造成伤害才扣耐久，扣到 0 就消失
+            damageCap(1);
+            if (isRemoved()) {
+                return;
+            }
         }
 
         // 沿法线推回接触面外侧，防止下一 tick 又判定到同一个实体
@@ -320,10 +376,31 @@ public class BottleCapEntity extends Entity {
         return serverLevel.getPlayerByUUID(this.ownerUuid);
     }
 
+    /**
+     * 扣耐久。归属玩家在线时走 ItemStack#hurt（能吃到耐久附魔与统计），
+     * 不在线就直接改 damage 值，保证离线也扣得动。
+     */
+    private void damageCap(int amount) {
+        ItemStack stack = getStack();
+        if (stack.isEmpty() || !stack.isDamageableItem()) {
+            return;
+        }
+
+        ServerPlayer serverPlayer = ownerEntity() instanceof ServerPlayer player ? player : null;
+        boolean broken = stack.hurt(amount, level().random, serverPlayer);
+        setStack(stack);
+
+        if (broken || stack.isEmpty() || stack.getDamageValue() >= stack.getMaxDamage()) {
+            // 耐久耗尽：直接消失，不吐物品
+            discard();
+        }
+    }
+
     private void settle() {
         setState(STATE_PLACED);
         setDeltaMovement(Vec3.ZERO);
         this.bounceCount = 0;
+        setTilt(0.0F);
         this.entityData.set(DATA_WEAPON, false);
     }
 
@@ -339,32 +416,32 @@ public class BottleCapEntity extends Entity {
     }
 
     /**
-     * 蓄力弹射。power 是 0..1 的蓄力值，weaponThrow 表示这次是用剑弹的。
+     * 蓄力弹射。
+     *
+     * @param power       蓄力值 0..1
+     * @param weaponThrow 是否用剑弹射（决定伤害与速度档位）
+     * @param hitY        点击点在瓶盖包围盒里的相对高度 0..1；小于 0.5 会给一个向上初速
+     * @param tilt        蓄力时按左右方向键积累的倾斜量 -1..1
      */
-    public void launch(Player player, float power, boolean weaponThrow) {
+    public void launch(Player player, float power, boolean weaponThrow, float hitY, float tilt) {
         float clamped = Math.max(0.0F, Math.min(1.0F, power));
 
         setState(STATE_FLYING);
         this.bounceCount = 0;
         this.ownerUuid = player.getUUID();
         this.entityData.set(DATA_WEAPON, weaponThrow);
+        setTilt(tilt);
 
         double min = weaponThrow ? WEAPON_MIN_SPEED : NORMAL_MIN_SPEED;
         double max = weaponThrow ? WEAPON_MAX_SPEED : NORMAL_MAX_SPEED;
         double speed = min + (max - min) * clamped;
-        setDeltaMovement(player.getViewVector(1.0F).scale(speed));
+        Vec3 direction = player.getViewVector(1.0F).scale(speed);
+
+        // 点得越靠下沿，起飞越高；最下沿对应约 1.5 格顶点
+        double lift = hitY < 0.5F ? (0.5D - hitY) / 0.5D * LIFT_MAX : 0.0D;
+        setDeltaMovement(direction.x, direction.y + lift, direction.z);
 
         if (level().isClientSide) {
-            return;
-        }
-
-        ItemStack stack = getStack();
-        if (stack.isDamageableItem()) {
-            stack.hurt(1, level().random, player instanceof ServerPlayer serverPlayer ? serverPlayer : null);
-        }
-        if (stack.isEmpty() || stack.getDamageValue() >= stack.getMaxDamage()) {
-            // 耐久耗尽：直接消失，不吐物品
-            discard();
             return;
         }
         level().playSound(null, getX(), getY(), getZ(),
@@ -372,15 +449,21 @@ public class BottleCapEntity extends Entity {
     }
 
     /**
-     * 左键造成伤害。用空手或任意工具打，累积到阈值就掉落成物品。
+     * 左键造成伤害。只有所有者能用空手或任意工具把它打成掉落物。
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (level().isClientSide || isRemoved()) {
             return false;
         }
-        if (source.getEntity() == null && source.getDirectEntity() == null) {
-            // 只接受实体造成的伤害（玩家、生物、弹射物都算）
+        // 只有玩家能击落，生物/爆炸/箭都不行
+        if (!(source.getEntity() instanceof Player attacker)) {
+            return false;
+        }
+        // 有主就只认主人
+        if (this.ownerUuid != null && !this.ownerUuid.equals(attacker.getUUID())) {
+            level().playSound(null, getX(), getY(), getZ(),
+                    SoundEvents.ARMOR_EQUIP_IRON, SoundSource.NEUTRAL, 0.25F, 1.6F);
             return false;
         }
 
@@ -400,7 +483,12 @@ public class BottleCapEntity extends Entity {
         if (stack.isEmpty()) {
             return;
         }
-        ItemEntity itemEntity = new ItemEntity(level(), getX(), getY() + 0.2D, getZ(), stack.copy());
+        ItemStack dropped = stack.copy();
+        if (this.ownerUuid != null) {
+            // 只允许所有者拾取，见 ItemEntityOwnerMixin
+            dropped.getOrCreateTag().putUUID(OWNER_TAG, this.ownerUuid);
+        }
+        ItemEntity itemEntity = new ItemEntity(level(), getX(), getY() + 0.2D, getZ(), dropped);
         itemEntity.setDefaultPickUpDelay();
         level().addFreshEntity(itemEntity);
     }
