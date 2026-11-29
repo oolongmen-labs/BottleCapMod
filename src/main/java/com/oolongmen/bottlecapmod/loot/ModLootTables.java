@@ -4,12 +4,19 @@ import com.oolongmen.bottlecapmod.ModItems;
 import com.oolongmen.bottlecapmod.item.BottleCapItem;
 import com.oolongmen.bottlecapmod.item.CapMaterial;
 import com.oolongmen.bottlecapmod.item.CapTagSource;
+import com.oolongmen.bottlecapmod.item.MoonlightBoxItem;
+import com.oolongmen.bottlecapmod.item.MoonlightBoxTier;
 import net.fabricmc.fabric.api.loot.v2.LootTableEvents;
 import net.fabricmc.fabric.api.loot.v2.LootTableSource;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.entries.EmptyLootItem;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.SetNbtFunction;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 
 import java.util.EnumMap;
@@ -23,13 +30,11 @@ import java.util.Set;
  * 而是在运行时通过 Fabric 的 LootTableEvents.MODIFY 追加一个独立池子，
  * 原版内容完全不受影响。
  *
- * 概率模型：一个池子 rolls=1，里面是“各类瓶盖条目 + 一个空条目”，
+ * 概率模型：一个池子 rolls=1，里面是"各类瓶盖条目 + 一个空条目"，
  * 权重比就是概率。空条目权重越高，出东西越少。
  *
  * 没装前置模组的材质（黄铜/树脂/辉夜石）不会进池子，
- * 否则 LootItem 会指向一个不存在的物品，直接崩在加载期；
- * 通用标签材质则要求标签真正有模组填充，否则在纯原版环境里
- * 箱子里会出现一个根本合成不出来的瓶盖。
+ * 否则 LootItem 会指向一个不存在的物品，直接崩在加载期。
  */
 public final class ModLootTables {
 
@@ -99,6 +104,7 @@ public final class ModLootTables {
         COMMON_WEIGHTS.put(CapMaterial.ZINC, 5);
         COMMON_WEIGHTS.put(CapMaterial.BRONZE, 3);
         COMMON_WEIGHTS.put(CapMaterial.STEEL, 1);
+        COMMON_WEIGHTS.put(CapMaterial.URANIUM, 0);
         COMMON_WEIGHTS.put(CapMaterial.ALUMINUM, 6);
 
         HIGH_WEIGHTS.put(CapMaterial.PLASTIC, 2);
@@ -139,10 +145,13 @@ public final class ModLootTables {
             if (VILLAGE_PROFESSION.contains(id)) {
                 table.withPool(moldPool());
                 table.withPool(capPool(COMMON_WEIGHTS, COMMON_EMPTY));
+                table.withPool(moonlightBoxPool(COMMON_WEIGHTS, COMMON_EMPTY));
             } else if (VILLAGE_HOUSE.contains(id) || MID_TIER.contains(id)) {
                 table.withPool(capPool(COMMON_WEIGHTS, COMMON_EMPTY));
+                table.withPool(moonlightBoxPool(COMMON_WEIGHTS, COMMON_EMPTY));
             } else if (HIGH_TIER.contains(id)) {
                 table.withPool(capPool(HIGH_WEIGHTS, HIGH_EMPTY));
+                table.withPool(moonlightBoxPool(HIGH_WEIGHTS, HIGH_EMPTY));
             }
         });
     }
@@ -175,6 +184,99 @@ public final class ModLootTables {
         }
         pool.add(EmptyLootItem.emptyItem().setWeight(emptyWeight));
         return pool;
+    }
+
+    /**
+     * 月光宝盒池。
+     *
+     * 目标：某个等级的宝盒概率 = 同等级瓶盖概率的一半。
+     * 瓶盖概率是 w / (Σw + 空权重)，所以宝盒池的权重按 20 倍分母来配：
+     * 条目总权重 10 * Σw（每级 6 个变体合计 10w），空条目 10 * Σw + 20 * 空权重，
+     * 分母正好 20 * (Σw + 空权重)，于是宝盒概率 = 10w / (20 * (Σw + 空权重)) = 一半。
+     *
+     * 每个等级 6 个变体：容量 8/16 各半（权重 3w 对 3w），
+     * 内含瓶盖 40%（权重 4w：同级 2w + 高一级 2w），空 60%（6w）。
+     * NBT 直接用原版 set_nbt 写死，不用自己注册战利品函数。
+     */
+    private static LootPool.Builder moonlightBoxPool(Map<CapMaterial, Integer> weights, int emptyWeight) {
+        LootPool.Builder pool = LootPool.lootPool().setRolls(ConstantValue.exactly(1.0F));
+
+        int capWeightSum = 0;
+        for (Map.Entry<CapMaterial, Integer> entry : weights.entrySet()) {
+            if (!isCapAvailable(entry.getKey(), entry.getValue())) {
+                continue;
+            }
+            capWeightSum += entry.getValue();
+        }
+        if (capWeightSum <= 0) {
+            // 这张表压根不出瓶盖，也就不出宝盒
+            pool.add(EmptyLootItem.emptyItem().setWeight(1));
+            return pool;
+        }
+
+        int entryWeightSum = 0;
+        for (Map.Entry<CapMaterial, Integer> entry : weights.entrySet()) {
+            CapMaterial material = entry.getKey();
+            int weight = entry.getValue();
+            if (!isCapAvailable(material, weight)) {
+                continue;
+            }
+            MoonlightBoxTier tier = MoonlightBoxTier.of(material);
+            Item box = tier == null ? null : ModItems.boxOrNull(tier);
+            if (box == null) {
+                continue;
+            }
+            BottleCapItem sameCap = ModItems.capOrNull(material);
+            MoonlightBoxTier higherTier = MoonlightBoxTier.nextAvailable(material);
+            BottleCapItem higherCap = higherTier == null ? null : ModItems.capOrNull(higherTier.material());
+            if (higherCap == null) {
+                higherCap = sameCap;
+            }
+
+            for (int capacity : new int[]{MoonlightBoxItem.DEFAULT_CAPACITY,
+                    MoonlightBoxItem.DEFAULT_CAPACITY + MoonlightBoxItem.CAPACITY_STEP}) {
+                addBoxVariant(pool, box, weight * 3, capacity, null);
+                addBoxVariant(pool, box, weight, capacity, sameCap);
+                addBoxVariant(pool, box, weight, capacity, higherCap);
+            }
+            entryWeightSum += weight * 10;
+        }
+
+        if (entryWeightSum <= 0) {
+            pool.add(EmptyLootItem.emptyItem().setWeight(1));
+            return pool;
+        }
+
+        int emptyEntryWeight = 2 * (capWeightSum + emptyWeight) * 10 - entryWeightSum;
+        pool.add(EmptyLootItem.emptyItem().setWeight(Math.max(1, emptyEntryWeight)));
+        return pool;
+    }
+
+    /** 与 capPool 完全同一套过滤，保证两边概率口径一致。 */
+    private static boolean isCapAvailable(CapMaterial material, int weight) {
+        if (weight <= 0) {
+            return false;
+        }
+        if (ModItems.capOrNull(material) == null) {
+            return false;
+        }
+        return CapTagSource.available(material);
+    }
+
+    private static void addBoxVariant(LootPool.Builder pool, Item box, int weight, int capacity, Item content) {
+        CompoundTag tag = new CompoundTag();
+        tag.putInt(MoonlightBoxItem.TAG_CAPACITY, capacity);
+        if (content != null) {
+            CompoundTag stackTag = new CompoundTag();
+            stackTag.putString("id", BuiltInRegistries.ITEM.getKey(content).toString());
+            stackTag.putByte("Count", (byte) 1);
+            ListTag items = new ListTag();
+            items.add(stackTag);
+            tag.put(MoonlightBoxItem.TAG_ITEMS, items);
+        }
+        pool.add(LootItem.lootTableItem(box)
+                .setWeight(weight)
+                .apply(SetNbtFunction.setTag(tag)));
     }
 
     private static ResourceLocation vanilla(String path) {
