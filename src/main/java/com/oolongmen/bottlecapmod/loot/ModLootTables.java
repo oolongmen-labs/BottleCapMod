@@ -3,6 +3,7 @@ package com.oolongmen.bottlecapmod.loot;
 import com.oolongmen.bottlecapmod.ModItems;
 import com.oolongmen.bottlecapmod.item.BottleCapItem;
 import com.oolongmen.bottlecapmod.item.CapMaterial;
+import com.oolongmen.bottlecapmod.item.CapTagSource;
 import net.fabricmc.fabric.api.loot.v2.LootTableEvents;
 import net.fabricmc.fabric.api.loot.v2.LootTableSource;
 import net.minecraft.resources.ResourceLocation;
@@ -26,7 +27,9 @@ import java.util.Set;
  * 权重比就是概率。空条目权重越高，出东西越少。
  *
  * 没装前置模组的材质（黄铜/树脂/辉夜石）不会进池子，
- * 否则 LootItem 会指向一个不存在的物品，直接崩在加载期。
+ * 否则 LootItem 会指向一个不存在的物品，直接崩在加载期；
+ * 通用标签材质则要求标签真正有模组填充，否则在纯原版环境里
+ * 箱子里会出现一个根本合成不出来的瓶盖。
  */
 public final class ModLootTables {
 
@@ -162,6 +165,10 @@ public final class ModLootTables {
             BottleCapItem item = ModItems.capOrNull(entry.getKey());
             if (item == null) {
                 // 前置模组没装，这个材质根本没注册，跳过
+                continue;
+            }
+            // 标签材质：没有任何模组提供该标签时也不该往箱子里塞
+            if (!CapTagSource.available(entry.getKey())) {
                 continue;
             }
             pool.add(LootItem.lootTableItem(item).setWeight(weight));
