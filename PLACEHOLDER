@@ -1,0 +1,19 @@
+package com.oolongmen.bottlecapmod.item;
+
+import com.oolongmen.bottlecapmod.ModItems;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * 月光宝盒的等级链。
+ *
+ * 顺序 = 瓶盖强度顺序（耐久为主，同值按枚举顺序），所以"盒子等级"和"能装的瓶盖强度档"
+ * 是同一把尺子。枚举的 ordinal 就是等级序号，不要在中间插值、不要调序，
+ * 调整顺序只影响"高两个等级"的可存范围，不会破坏别处数据。
+ *
+ * 辉夜石位置按需求排在青金石之后、钻石之前。
+ *
+ * 存限制：等级 i 的盒子只能装等级 ≤ i + 2 的瓶盖，低等级永远能装。
+ */
+export_placeholder
