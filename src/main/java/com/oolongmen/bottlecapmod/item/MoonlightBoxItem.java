@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 月光宝盒：一个可以装瓶盖的容器，交互逻辑照拄收纳袋，但只在物品栏界面里生效。
+ * 月光宝盒：一个可以装瓶盖的容器，交互逻辑照抄收纳袋，但只在物品栏界面里生效。
  *
  * 故意不覆写 use()/useOn()，右键保持原版行为——以后要给盒子加"放置"功能时不会冲突。
  *
@@ -250,7 +250,8 @@ public class MoonlightBoxItem extends Item {
             if (content.isEmpty()) {
                 continue;
             }
-            counts.merge(content.getHoverName().getString(), content.getCount(), Integer::sum);
+            String name = content.getHoverName().getString();
+            counts.merge(name, content.getCount(), Integer::sum);
         }
         List<Component> lines = new ArrayList<>();
         for (Map.Entry<String, Integer> entry : counts.entrySet()) {
