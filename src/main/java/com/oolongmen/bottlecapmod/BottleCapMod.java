@@ -2,6 +2,7 @@ package com.oolongmen.bottlecapmod;
 
 import net.fabricmc.api.ModInitializer;
 
+import com.oolongmen.bottlecapmod.compat.SteelCloudTradeCompat;
 import com.oolongmen.bottlecapmod.loot.ModLootTables;
 import com.oolongmen.bottlecapmod.net.BottleCapHandThrowPayload;
 import com.oolongmen.bottlecapmod.net.BottleCapThrowPayload;
@@ -24,6 +25,9 @@ public class BottleCapMod implements ModInitializer {
 		// However, some things (like resources) may still be uninitialized.
 		// Proceed with mild caution.
 
+		// 配置必须最先读：战利品表与配方在下面构建时会读到容量相关数值
+		BottleCapConfig.load();
+
 		ModBlocks.register();
 		ModBlockEntities.register();
 		ModRecipes.register();
@@ -32,6 +36,7 @@ public class BottleCapMod implements ModInitializer {
 		BottleCapThrowPayload.registerServerReceiver();
 		BottleCapHandThrowPayload.registerServerReceiver();
 		ModLootTables.register();
+		SteelCloudTradeCompat.init();
 
 		LOGGER.info("BottleCapMod loaded: {} bottle cap types, {} moonlight boxes, {} terrain types registered",
 				ModItems.caps().size(), ModItems.boxes().size(),
