@@ -4,8 +4,12 @@ import com.oolongmen.bottlecapmod.entity.BottleCapEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -15,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
  *
  * 右键方块 = 把自己放下去变成一个可弹射的实体；
  * 放下去之后按住右键蓄力、松手弹射，由 {@link com.oolongmen.bottlecapmod.net.BottleCapThrowPayload} 驱动。
+ * 副手拿着瓶盖对空气右键 = 直接把手里这枚射出去，由 {@link com.oolongmen.bottlecapmod.net.BottleCapHandThrowPayload} 执行。
  */
 public class BottleCapItem extends Item {
 
@@ -43,11 +48,28 @@ public class BottleCapItem extends Item {
                 target.getZ() + 0.5D);
 
         BottleCapEntity cap = BottleCapEntity.create(level, spawnPos, context.getItemInHand().copy());
+        Player player = context.getPlayer();
+        if (player != null) {
+            cap.setOwner(player.getUUID());
+        }
         level.addFreshEntity(cap);
 
         context.getItemInHand().shrink(1);
         level.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z,
                 SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.NEUTRAL, 0.5F, 1.2F);
         return InteractionResult.SUCCESS;
+    }
+
+    /**
+     * 对空气右键。只认副手：蓄力和发射全部由客户端计时器负责
+     * （见 BottleCapClientCharge），这里只是把这次点击吃掉，
+     * 免得原版按住右键的重复调用去做别的事。
+     */
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        if (hand == InteractionHand.OFF_HAND) {
+            return InteractionResultHolder.success(player.getItemInHand(hand));
+        }
+        return InteractionResultHolder.pass(player.getItemInHand(hand));
     }
 }

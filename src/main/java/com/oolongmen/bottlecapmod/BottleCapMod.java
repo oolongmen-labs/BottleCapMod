@@ -3,6 +3,7 @@ package com.oolongmen.bottlecapmod;
 import net.fabricmc.api.ModInitializer;
 
 import com.oolongmen.bottlecapmod.loot.ModLootTables;
+import com.oolongmen.bottlecapmod.net.BottleCapHandThrowPayload;
 import com.oolongmen.bottlecapmod.net.BottleCapThrowPayload;
 import net.minecraft.resources.ResourceLocation;
 
@@ -26,6 +27,7 @@ public class BottleCapMod implements ModInitializer {
 		ModItems.register();
 		ModEntities.register();
 		BottleCapThrowPayload.registerServerReceiver();
+		BottleCapHandThrowPayload.registerServerReceiver();
 		ModLootTables.register();
 
 		LOGGER.info("BottleCapMod loaded: {} bottle cap types registered", ModItems.caps().size());
