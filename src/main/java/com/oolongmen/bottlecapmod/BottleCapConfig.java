@@ -41,6 +41,15 @@ public final class BottleCapConfig {
     /** 盒子比瓶盖高出的等级跨度：等级 i 的盒子只能装等级 ≤ i + 此值的瓶盖。 */
     private static int boxStoreHeadRoom = 2;
 
+    /** 压制台每产出一枚瓶盖需要的 tick。 */
+    private static int pressCraftTicks = 20;
+    /** 模具的档位数（3 = 完好/微磨/濒危）。 */
+    private static int pressMoldTiers = 3;
+    /** 每产出一枚瓶盖，模具掉一档的概率。 */
+    private static double pressMoldWearChance = 0.125D;
+    /** 前方摆放瓶盖时，被占位后每次侧移的格数。 */
+    private static double pressOffsetStep = 0.3D;
+
     private BottleCapConfig() {
     }
 
@@ -59,6 +68,13 @@ public final class BottleCapConfig {
             if (trade != null) {
                 tradeMaxCapLevel = intOf(trade, "max_cap_level", tradeMaxCapLevel);
             }
+            JsonObject press = object(root, "bottle_cap_press");
+            if (press != null) {
+                pressCraftTicks = intOf(press, "craft_ticks", pressCraftTicks);
+                pressMoldTiers = intOf(press, "mold_tiers", pressMoldTiers);
+                pressMoldWearChance = doubleOf(press, "mold_wear_chance", pressMoldWearChance);
+                pressOffsetStep = doubleOf(press, "output_offset_step", pressOffsetStep);
+            }
             JsonObject box = object(root, "moonlight_box");
             if (box != null) {
                 boxDefaultCapacity = intOf(box, "default_capacity", boxDefaultCapacity);
@@ -68,9 +84,11 @@ public final class BottleCapConfig {
             }
             sanitize();
             BottleCapMod.LOGGER.info(
-                    "Config loaded: trade max cap level = {}, box capacity {}/{}/{} (+{}), store head room = {}",
+                    "Config loaded: trade max cap level = {}, box capacity {}/{}/{} (+{}), store head room = {}, "
+                            + "press {} ticks / {} mold tiers / wear {}, offset {}",
                     tradeMaxCapLevel, boxDefaultCapacity, boxMaxCapacity, boxDefaultCapacity,
-                    boxCapacityStep, boxStoreHeadRoom);
+                    boxCapacityStep, boxStoreHeadRoom,
+                    pressCraftTicks, pressMoldTiers, pressMoldWearChance, pressOffsetStep);
         } catch (Exception e) {
             BottleCapMod.LOGGER.warn("读取 {} 失败，使用默认值：{}", FILE_NAME, e.toString());
         }
@@ -84,10 +102,22 @@ public final class BottleCapConfig {
         boxMaxCapacity = Math.max(boxDefaultCapacity + boxCapacityStep, boxMaxCapacity);
         boxMaxCapacity = Math.min(boxMaxCapacity, 1024);
         boxStoreHeadRoom = Math.max(0, Math.min(maxLevel, boxStoreHeadRoom));
+        pressCraftTicks = Math.max(1, Math.min(200, pressCraftTicks));
+        pressMoldTiers = Math.max(1, Math.min(16, pressMoldTiers));
+        pressMoldWearChance = Math.max(0.0D, Math.min(1.0D, pressMoldWearChance));
+        pressOffsetStep = Math.max(0.05D, Math.min(1.0D, pressOffsetStep));
     }
 
     private static JsonObject object(JsonObject root, String key) {
         return root.has(key) && root.get(key).isJsonObject() ? root.getAsJsonObject(key) : null;
+    }
+
+    private static double doubleOf(JsonObject json, String key, double fallback) {
+        try {
+            return json.has(key) ? json.get(key).getAsDouble() : fallback;
+        } catch (Exception e) {
+            return fallback;
+        }
     }
 
     private static int intOf(JsonObject json, String key, int fallback) {
@@ -112,6 +142,13 @@ public final class BottleCapConfig {
                     "capacity_step": 8,
                     "max_capacity": 64,
                     "store_head_room": 2
+                  },
+                  "bottle_cap_press": {
+                    "_comment": "制作台：每枚瓶盖的节拍、模具档数、每枚掉档概率、前方摆放的侧移步长。",
+                    "craft_ticks": 20,
+                    "mold_tiers": 3,
+                    "mold_wear_chance": 0.125,
+                    "output_offset_step": 0.3
                   }
                 }
                 """;
@@ -148,6 +185,22 @@ public final class BottleCapConfig {
         return boxStoreHeadRoom;
     }
 
+    public static int pressCraftTicks() {
+        return pressCraftTicks;
+    }
+
+    public static int pressMoldTiers() {
+        return pressMoldTiers;
+    }
+
+    public static double pressMoldWearChance() {
+        return pressMoldWearChance;
+    }
+
+    public static double pressOffsetStep() {
+        return pressOffsetStep;
+    }
+
     /** 供 API/调试用的当前配置快照。 */
     public static JsonObject snapshot() {
         JsonObject root = new JsonObject();
@@ -160,6 +213,12 @@ public final class BottleCapConfig {
         box.addProperty("max_capacity", boxMaxCapacity);
         box.addProperty("store_head_room", boxStoreHeadRoom);
         root.add("moonlight_box", box);
+        JsonObject press = new JsonObject();
+        press.addProperty("craft_ticks", pressCraftTicks);
+        press.addProperty("mold_tiers", pressMoldTiers);
+        press.addProperty("mold_wear_chance", pressMoldWearChance);
+        press.addProperty("output_offset_step", pressOffsetStep);
+        root.add("bottle_cap_press", press);
         return root;
     }
 
