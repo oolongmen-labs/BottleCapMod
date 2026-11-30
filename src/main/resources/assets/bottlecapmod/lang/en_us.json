@@ -57,5 +57,17 @@
   "item.bottlecapmod.moonlight_box_diamond": "Diamond Moonlight Box",
   "item.bottlecapmod.moonlight_box_netherite": "Netherite Moonlight Box",
   "bottlecapmod.moonlight_box.capacity": "Capacity %s/%s",
-  "bottlecapmod.moonlight_box.store_range": "Stores up to %s"
+  "bottlecapmod.moonlight_box.store_range": "Stores up to %s",
+  "block.bottlecapmod.bottle_cap_press": "Bottle Cap Press",
+  "item.bottlecapmod.bottle_cap_press": "Bottle Cap Press",
+  "bottlecapmod.press.mold_installed": "Mold installed (it can never be removed)",
+  "bottlecapmod.press.mold_occupied": "Mold slot is occupied; wait until it wears out",
+  "bottlecapmod.press.input_loaded": "Material loaded, pressing started",
+  "bottlecapmod.press.input_occupied": "Material slot still busy",
+  "bottlecapmod.press.empty": "empty",
+  "bottlecapmod.press.status": "Mold: %s  Batch %s/%s  Material: %s",
+  "bottlecapmod.press.status_no_mold": "No mold — right-click with a bottle cap mold",
+  "bottlecapmod.press.tier.3": "Pristine",
+  "bottlecapmod.press.tier.2": "Worn",
+  "bottlecapmod.press.tier.1": "Failing"
 }
