@@ -49,7 +49,7 @@ public class MoonlightBoxItem extends Item {
     public static final String TAG_ITEMS = "Items";
 
     // 容量相关的数值全部来自 config/bottlecapmod.json，这里是默认值文档：
-    // 初始 8 / 每次扩容 +8 / 上限 64（见 BottleCapConfig#boxDefaultCapacity 等）。
+    // 初始 9 / 每次扩容 +9 / 上限 63（见 BottleCapConfig#boxDefaultCapacity 等）。
 
     private final MoonlightBoxTier tier;
 
@@ -79,15 +79,26 @@ public class MoonlightBoxItem extends Item {
 
     // ---------------------------------------------------------------- 数据读写
 
+    /**
+     * 盒子的实际容量。存档里的值会先向上对齐到"初始 + N 个扩容步长"，再夹进上限。
+     *
+     * <p>对齐是为了兼容旧存档：旧版盒子记的是 8 / 16 / 24…，在新设计（9 起、每次 +9）下
+     * 会显示成 9 / 18 / 27…，不会出现 16 这种"半档"容量。
+     */
     public static int capacity(ItemStack stack) {
         CompoundTag tag = stack.getTag();
         int fallback = BottleCapConfig.boxDefaultCapacity();
+        int step = BottleCapConfig.boxCapacityStep();
         int max = BottleCapConfig.boxMaxCapacity();
-        int value = tag == null ? fallback : tag.getInt(TAG_CAPACITY);
-        if (value < fallback) {
-            return fallback;
+        int value = tag == null ? 0 : tag.getInt(TAG_CAPACITY);
+        if (value <= 0) {
+            value = fallback;
         }
-        return Math.min(value, max);
+        if (step > 0 && value > fallback) {
+            int steps = (value - fallback + step - 1) / step;
+            value = fallback + steps * step;
+        }
+        return Math.max(fallback, Math.min(value, max));
     }
 
     public static ListTag items(ItemStack stack) {
