@@ -32,12 +32,15 @@ public final class BottleCapConfig {
     /** 政府售货员允许收购/售卖的最高瓶盖等级（0 基序号，塑料 = 0）。 */
     private static int tradeMaxCapLevel = 8;
 
+    /** 配置结构版本；旧版本文件加载时会自动把月光宝盒容量迁移到 9 / +9 / 63。 */
+    private static final int CONFIG_VERSION = 2;
+
     /** 新建月光宝盒的初始容量。 */
-    private static int boxDefaultCapacity = 8;
+    private static int boxDefaultCapacity = 9;
     /** 每次扩容增加的容量。 */
-    private static int boxCapacityStep = 8;
+    private static int boxCapacityStep = 9;
     /** 月光宝盒容量上限。 */
-    private static int boxMaxCapacity = 64;
+    private static int boxMaxCapacity = 63;
     /** 盒子比瓶盖高出的等级跨度：等级 i 的盒子只能装等级 ≤ i + 此值的瓶盖。 */
     private static int boxStoreHeadRoom = 2;
 
@@ -82,6 +85,14 @@ public final class BottleCapConfig {
                 boxMaxCapacity = intOf(box, "max_capacity", boxMaxCapacity);
                 boxStoreHeadRoom = intOf(box, "store_head_room", boxStoreHeadRoom);
             }
+            // 旧版配置（没有 config_version）里的 8 / +8 / 64 是上一版设计，
+            // 新设计是 9 / +9 / 63，直接迁移并写回，免得改了代码还要手动改配置。
+            if (intOf(root, "config_version", 1) < CONFIG_VERSION) {
+                boxDefaultCapacity = 9;
+                boxCapacityStep = 9;
+                boxMaxCapacity = 63;
+                migrateConfig(path, root);
+            }
             sanitize();
             BottleCapMod.LOGGER.info(
                     "Config loaded: trade max cap level = {}, box capacity {}/{}/{} (+{}), store head room = {}, "
@@ -108,8 +119,35 @@ public final class BottleCapConfig {
         pressOffsetStep = Math.max(0.05D, Math.min(1.0D, pressOffsetStep));
     }
 
-    private static JsonObject object(JsonObject root, String key) {
-        return root.has(key) && root.get(key).isJsonObject() ? root.getAsJsonObject(key) : null;
+    /** 把旧版配置文件改写成当前版本：只动月光宝盒容量三项，其余字段原样保留。 */
+    private static void migrateConfig(Path path, JsonObject root) {
+        JsonObject box = object(root, "moonlight_box");
+        if (box == null) {
+            box = new JsonObject();
+            root.add("moonlight_box", box);
+        }
+        box.addProperty("default_capacity", boxDefaultCapacity);
+        box.addProperty("capacity_step", boxCapacityStep);
+        box.addProperty("max_capacity", boxMaxCapacity);
+        root.addProperty("config_version", CONFIG_VERSION);
+        // 旧文件可能连 bottle_cap_press 段都没有，迁移时把缺的段一并补上，
+        // 免得用户打开配置发现少了半截。
+        JsonObject full = snapshot();
+        for (String key : full.keySet()) {
+            if (!root.has(key)) {
+                root.add(key, full.get(key));
+            }
+        }
+        try {
+            Files.writeString(path, GSON.toJson(root), StandardCharsets.UTF_8);
+            BottleCapMod.LOGGER.info("配置已升级到 v{}：月光宝盒容量 {} 起 / 每次 +{} / {} 封顶",
+                    CONFIG_VERSION, boxDefaultCapacity, boxCapacityStep, boxMaxCapacity);
+        } catch (Exception e) {
+            BottleCapMod.LOGGER.warn("写回升级后的配置失败：{}", e.toString());
+        }
+    }
+
+    private static JsonObject object(JsonObject root, String key) {        return root.has(key) && root.get(key).isJsonObject() ? root.getAsJsonObject(key) : null;
     }
 
     private static double doubleOf(JsonObject json, String key, double fallback) {
@@ -132,15 +170,16 @@ public final class BottleCapConfig {
         String template = """
                 {
                   "_comment": "BottleCapMod 配置。改完重启生效；数值会自动夹到合法范围。",
+                  "config_version": 2,
                   "government_trade": {
                     "_comment": "政府售货员允许交易的最高瓶盖等级。0 = 塑料瓶盖，8 = 树脂瓶盖。",
                     "max_cap_level": 8
                   },
                   "moonlight_box": {
                     "_comment": "月光宝盒容量：初始 / 每级扩容 / 上限，以及盒子比瓶盖高出的等级跨度。",
-                    "default_capacity": 8,
-                    "capacity_step": 8,
-                    "max_capacity": 64,
+                    "default_capacity": 9,
+                    "capacity_step": 9,
+                    "max_capacity": 63,
                     "store_head_room": 2
                   },
                   "bottle_cap_press": {
@@ -204,16 +243,20 @@ public final class BottleCapConfig {
     /** 供 API/调试用的当前配置快照。 */
     public static JsonObject snapshot() {
         JsonObject root = new JsonObject();
+        root.addProperty("config_version", CONFIG_VERSION);
         JsonObject trade = new JsonObject();
+        trade.addProperty("_comment", "政府售货员允许交易的最高瓶盖等级。0 = 塑料瓶盖，8 = 树脂瓶盖。");
         trade.addProperty("max_cap_level", tradeMaxCapLevel);
         root.add("government_trade", trade);
         JsonObject box = new JsonObject();
+        box.addProperty("_comment", "月光宝盒容量：初始 / 每级扩容 / 上限，以及盒子比瓶盖高出的等级跨度。");
         box.addProperty("default_capacity", boxDefaultCapacity);
         box.addProperty("capacity_step", boxCapacityStep);
         box.addProperty("max_capacity", boxMaxCapacity);
         box.addProperty("store_head_room", boxStoreHeadRoom);
         root.add("moonlight_box", box);
         JsonObject press = new JsonObject();
+        press.addProperty("_comment", "制作台：每枚瓶盖的节拍、模具档数、每枚掉档概率、前方摆放的侧移步长。");
         press.addProperty("craft_ticks", pressCraftTicks);
         press.addProperty("mold_tiers", pressMoldTiers);
         press.addProperty("mold_wear_chance", pressMoldWearChance);
