@@ -18,13 +18,13 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
 /**
- * 月光宝盒扩容配方：盒子 + 对应等级的锭 -> 容量 +8 的同一个盒子。
+ * 月光宝盒扩容配方：盒子 + 对应等级的锭 -> 容量 +step 的同一个盒子。
  *
  * 为什么必须自定义配方：原版配方的输出是固定 ItemStack，带不了输入物品的 NBT
  * （盒子里的瓶盖和现有容量都在 NBT 里）。这里在 assemble 里把输入盒子的 NBT 整个拷过来，
- * 再把 Capacity 加上 8，才能"扩容但内容不丢"。
+ * 再把 Capacity 加上 config 里的 capacity_step，才能"扩容但内容不丢"。
  *
- * 容量已到 64 时直接不匹配，所以工作台上摆不出来，也扩不过上限。
+ * 容量已到上限（默认 63）时直接不匹配，所以工作台上摆不出来，也扩不过上限。
  */
 public class MoonlightBoxUpgradeRecipe implements CraftingRecipe {
 
