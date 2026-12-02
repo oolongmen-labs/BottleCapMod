@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
  *
  * <p>这是唯一一份"盒子怎么存东西"的实现。玩家拖拽（{@code Slot} → {@link Container}）、
  * shift 转移（{@code AbstractContainerMenu#quickMoveStack} 走 {@code Slot.mayPlace}）、
- * 以及 {@code /bcbox} 调试命令，全部落在这一层，规则不会出现两套。
+ * 以及 {@code /bottlecap box} 调试命令，全部落在这一层，规则不会出现两套。
  *
  * <p>槽位是<b>定位</b>的：容量 27 就有 27 个格子，物品停在哪格就是哪格。
  * 旧存档里的紧凑列表（3 枚 = 列表长度 3）读进来正好占前 3 格，向后兼容。
