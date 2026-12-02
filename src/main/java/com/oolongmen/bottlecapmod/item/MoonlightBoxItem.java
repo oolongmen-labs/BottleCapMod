@@ -288,7 +288,7 @@ public class MoonlightBoxItem extends Item {
         tooltip.add(Component.translatable("bottlecapmod.moonlight_box.capacity", size, capacity)
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("bottlecapmod.moonlight_box.store_range",
-                        tier.topStorable().displayName())
+                        tier.topStorable().materialNameKey())
                 .withStyle(ChatFormatting.DARK_GRAY));
 
         if (size == 0) {

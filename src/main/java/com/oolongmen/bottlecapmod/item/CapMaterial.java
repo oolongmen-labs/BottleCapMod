@@ -22,57 +22,56 @@ import net.minecraft.world.item.ItemStack;
  * pressInput  压制台接受的原料（"item:id" 或 "#tag:id"）；null 表示不可压制
  */
 public enum CapMaterial {
-    PLASTIC("plastic", "塑料瓶盖", 32, 0.50f, 0.55f, 1, null, null,
+    PLASTIC("plastic", 32, 0.50f, 0.55f, 1, null, null,
             2.00, 8, "bottlecapmod:plastic"),
-    COPPER("copper", "铜瓶盖", 96, 1.20f, 0.58f, 2, null, null,
+    COPPER("copper", 96, 1.20f, 0.58f, 2, null, null,
             19.27, 2, "minecraft:copper_ingot"),
-    IRON("iron", "铁瓶盖", 160, 1.50f, 0.55f, 2, null, null,
+    IRON("iron", 160, 1.50f, 0.55f, 2, null, null,
             16.92, 2, "minecraft:iron_ingot"),
-    GOLD("gold", "金瓶盖", 64, 0.80f, 0.66f, 3, null, null,
+    GOLD("gold", 64, 0.80f, 0.66f, 3, null, null,
             41.55, 2, "minecraft:gold_ingot"),
-    EMERALD("emerald", "绿宝石瓶盖", 210, 2.00f, 0.60f, 2, null, null,
+    EMERALD("emerald", 210, 2.00f, 0.60f, 2, null, null,
             5.85, 7, "minecraft:emerald"),
-    LAPIS("lapis", "青金石瓶盖", 120, 1.30f, 0.57f, 2, null, null,
+    LAPIS("lapis", 120, 1.30f, 0.57f, 2, null, null,
             6.02, 7, "minecraft:lapis_lazuli"),
-    GLORYNIGHT("glorynight", "辉夜石瓶盖", 240, 2.20f, 0.62f, 3, "steelcloud-core", null,
+    GLORYNIGHT("glorynight", 240, 2.20f, 0.62f, 3, "steelcloud-core", null,
             6.88, 6, "steelcloud:glorynight_stone"),
-    DIAMOND("diamond", "钻石瓶盖", 320, 2.80f, 0.63f, 3, null, null,
+    DIAMOND("diamond", 320, 2.80f, 0.63f, 3, null, null,
             7.57, 5, "minecraft:diamond"),
-    OBSIDIAN("obsidian", "黑曜石瓶盖", 200, 1.80f, 0.45f, 1, null, null,
+    OBSIDIAN("obsidian", 200, 1.80f, 0.45f, 1, null, null,
             5.16, 8, "minecraft:obsidian"),
-    NETHERITE("netherite", "下界合金瓶盖", 512, 3.60f, 0.50f, 2, null, null,
+    NETHERITE("netherite", 512, 3.60f, 0.50f, 2, null, null,
             26.88, 0, null),
     // ---- 以下为后续追加材质，顺序保持在末尾，避免打乱既有权重表 ----
-    AMETHYST("amethyst", "紫水晶瓶盖", 150, 1.60f, 0.62f, 3, null, null,
+    AMETHYST("amethyst", 150, 1.60f, 0.62f, 3, null, null,
             5.70, 7, "minecraft:amethyst_shard"),
-    CORK("cork", "软木塞", 48, 0.60f, 0.48f, 2, null, null,
+    CORK("cork", 48, 0.60f, 0.48f, 2, null, null,
             0.52, 6, "#minecraft:planks"),
-    BRASS("brass", "黄铜瓶盖", 140, 1.35f, 0.60f, 2, "create", null,
+    BRASS("brass", 140, 1.35f, 0.60f, 2, "create", null,
             18.28, 2, "create:brass_ingot"),
-    RESIN("resin", "树脂瓶盖", 110, 1.00f, 0.45f, 1, "vanillabackport", null,
+    RESIN("resin", 110, 1.00f, 0.45f, 1, "vanillabackport", null,
             2.47, 6, "minecraft:resin_brick"),
     // ---- 通用标签材质：一个标签一种瓶盖，谁提供标签都能合成 ----
-    TIN("tin", "锡瓶盖", 80, 0.90f, 0.58f, 3, null, "c:tin_ingots",
+    TIN("tin", 80, 0.90f, 0.58f, 3, null, "c:tin_ingots",
             15.70, 3, "#c:tin_ingots"),
-    LEAD("lead", "铅瓶盖", 130, 1.60f, 0.40f, 1, null, "c:lead_ingots",
+    LEAD("lead", 130, 1.60f, 0.40f, 1, null, "c:lead_ingots",
             24.39, 2, "#c:lead_ingots"),
-    SILVER("silver", "银瓶盖", 100, 1.40f, 0.65f, 3, null, "c:silver_ingots",
+    SILVER("silver", 100, 1.40f, 0.65f, 3, null, "c:silver_ingots",
             22.56, 2, "#c:silver_ingots"),
-    NICKEL("nickel", "镍瓶盖", 170, 1.45f, 0.56f, 2, null, "c:nickel_ingots",
+    NICKEL("nickel", 170, 1.45f, 0.56f, 2, null, "c:nickel_ingots",
             19.14, 2, "#c:nickel_ingots"),
-    ZINC("zinc", "锌瓶盖", 90, 0.85f, 0.60f, 3, null, "c:zinc_ingots",
+    ZINC("zinc", 90, 0.85f, 0.60f, 3, null, "c:zinc_ingots",
             15.33, 3, "#c:zinc_ingots"),
-    BRONZE("bronze", "青铜瓶盖", 150, 1.40f, 0.58f, 2, null, "c:bronze_ingots",
+    BRONZE("bronze", 150, 1.40f, 0.58f, 2, null, "c:bronze_ingots",
             18.92, 2, "#c:bronze_ingots"),
-    STEEL("steel", "钢瓶盖", 280, 2.20f, 0.50f, 2, null, "c:steel_ingots",
+    STEEL("steel", 280, 2.20f, 0.50f, 2, null, "c:steel_ingots",
             16.88, 2, "#c:steel_ingots"),
-    URANIUM("uranium", "铀瓶盖", 240, 3.00f, 0.52f, 1, null, "c:uranium_ingots",
+    URANIUM("uranium", 240, 3.00f, 0.52f, 1, null, "c:uranium_ingots",
             41.08, 2, "#c:uranium_ingots"),
-    ALUMINUM("aluminum", "铝瓶盖", 70, 0.70f, 0.66f, 3, null, "c:aluminum_ingots",
+    ALUMINUM("aluminum", 70, 0.70f, 0.66f, 3, null, "c:aluminum_ingots",
             5.81, 7, "#c:aluminum_ingots");
 
     private final String key;
-    private final String displayName;
     private final int durability;
     private final float damage;
     private final float bounceKeep;
@@ -87,11 +86,10 @@ public enum CapMaterial {
     /** 压制台接受的原料（"item:id" 或 "#tag:id"）；null = 不可压制。 */
     private final String pressInput;
 
-    CapMaterial(String key, String displayName, int durability, float damage, float bounceKeep,
+    CapMaterial(String key, int durability, float damage, float bounceKeep,
                 int maxBounces, String modId, String tag,
                 double massGrams, int capsPerUnit, String pressInput) {
         this.key = key;
-        this.displayName = displayName;
         this.durability = durability;
         this.damage = damage;
         this.bounceKeep = bounceKeep;
@@ -116,8 +114,9 @@ public enum CapMaterial {
         return "item.bottlecapmod." + itemId();
     }
 
-    public String displayName() {
-        return displayName;
+    /** 材质显示名（不带"瓶盖"后缀语义，用于"可存放：xx 及以下"）：bottlecapmod.material.<key>。 */
+    public String materialNameKey() {
+        return "bottlecapmod.material." + key;
     }
 
     public int durability() {
