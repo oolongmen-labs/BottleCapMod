@@ -15,7 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 月光宝盒的服务端调试命令。
+ * 服务端调试命令，统一挂在 {@code /bottlecap} 下，宝盒相关的都在 {@code /bottlecap box}。
  *
  * <p>每一条都调玩家 GUI 用的同一份代码：
  * <ul>
@@ -33,18 +33,19 @@ public final class BoxCommand {
 
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-                dispatcher.register(Commands.literal("bcbox")
-                        .then(Commands.literal("open").executes(BoxCommand::open))
-                        .then(Commands.literal("dump").executes(BoxCommand::dump))
-                        .then(Commands.literal("put")
-                                .then(Commands.argument("count", IntegerArgumentType.integer(1, 63))
-                                        .executes(BoxCommand::put)))
-                        .then(Commands.literal("take")
-                                .then(Commands.argument("slot", IntegerArgumentType.integer(0, 62))
-                                        .executes(BoxCommand::take)
+                dispatcher.register(Commands.literal("bottlecap")
+                        .then(Commands.literal("box")
+                                .then(Commands.literal("open").executes(BoxCommand::open))
+                                .then(Commands.literal("dump").executes(BoxCommand::dump))
+                                .then(Commands.literal("put")
                                         .then(Commands.argument("count", IntegerArgumentType.integer(1, 63))
-                                                .executes(BoxCommand::take))))
-                        .then(Commands.literal("moveall").executes(BoxCommand::moveAll))));
+                                                .executes(BoxCommand::put)))
+                                .then(Commands.literal("take")
+                                        .then(Commands.argument("slot", IntegerArgumentType.integer(0, 62))
+                                                .executes(BoxCommand::take)
+                                                .then(Commands.argument("count", IntegerArgumentType.integer(1, 63))
+                                                        .executes(BoxCommand::take))))
+                                .then(Commands.literal("moveall").executes(BoxCommand::moveAll)))));
     }
 
     // ---------------------------------------------------------------- 子命令
