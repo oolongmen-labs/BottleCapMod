@@ -54,13 +54,16 @@ public final class BoxCommand {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         ItemStack box = heldBox(player);
         if (box == null) {
-            ctx.getSource().sendFailure(Component.literal("手上没有月光宝盒"));
+            ctx.getSource().sendFailure(Component.literal("手上没有月光宝盒 / No moonlight box in hand"));
             return 0;
         }
         MoonlightBoxOpener.open(player, box);
         ctx.getSource().sendSuccess(() -> Component.literal("已为 " + player.getName().getString()
                 + " 打开月光宝盒界面（容量 " + MoonlightBoxItem.capacity(box)
-                + "，行数 " + (MoonlightBoxItem.capacity(box) / MoonlightBoxStorage.COLS) + "）"), false);
+                + "，行数 " + (MoonlightBoxItem.capacity(box) / MoonlightBoxStorage.COLS) + "） / "
+                + "Opened moonlight box for " + player.getName().getString()
+                + " (capacity " + MoonlightBoxItem.capacity(box)
+                + ", " + (MoonlightBoxItem.capacity(box) / MoonlightBoxStorage.COLS) + " rows)"), false);
         return 1;
     }
 
@@ -68,12 +71,14 @@ public final class BoxCommand {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         ItemStack box = heldBox(player);
         if (box == null) {
-            ctx.getSource().sendFailure(Component.literal("手上没有月光宝盒"));
+            ctx.getSource().sendFailure(Component.literal("手上没有月光宝盒 / No moonlight box in hand"));
             return 0;
         }
         MoonlightBoxStorage storage = new MoonlightBoxStorage(box);
         ctx.getSource().sendSuccess(() -> Component.literal("容量 " + storage.getContainerSize()
-                + " / " + storage.rows() + " 行，已存 " + storage.count() + " 枚"), false);
+                + " / " + storage.rows() + " 行，已存 " + storage.count() + " 枚 / "
+                + "Capacity " + storage.getContainerSize()
+                + ", " + storage.rows() + " rows, " + storage.count() + " stored"), false);
         for (int i = 0; i < storage.getContainerSize(); i++) {
             ItemStack stack = storage.getItem(i);
             if (stack.isEmpty()) {
@@ -90,7 +95,7 @@ public final class BoxCommand {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         ItemStack box = heldBox(player);
         if (box == null) {
-            ctx.getSource().sendFailure(Component.literal("手上没有月光宝盒"));
+            ctx.getSource().sendFailure(Component.literal("手上没有月光宝盒 / No moonlight box in hand"));
             return 0;
         }
         int want = IntegerArgumentType.getInteger(ctx, "count");
@@ -105,6 +110,8 @@ public final class BoxCommand {
         }
         int total = moved;
         ctx.getSource().sendSuccess(() -> Component.literal("存入 " + total + " 枚，当前 "
+                + storage.count() + "/" + storage.getContainerSize()
+                + " / Stored " + total + ", now "
                 + storage.count() + "/" + storage.getContainerSize()), false);
         return moved;
     }
@@ -114,7 +121,7 @@ public final class BoxCommand {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         ItemStack box = heldBox(player);
         if (box == null) {
-            ctx.getSource().sendFailure(Component.literal("手上没有月光宝盒"));
+            ctx.getSource().sendFailure(Component.literal("手上没有月光宝盒 / No moonlight box in hand"));
             return 0;
         }
         int slot = IntegerArgumentType.getInteger(ctx, "slot");
@@ -131,10 +138,12 @@ public final class BoxCommand {
         }
         int got = taken;
         if (got == 0) {
-            ctx.getSource().sendFailure(Component.literal("槽位 " + slot + " 是空的"));
+            ctx.getSource().sendFailure(Component.literal("槽位 " + slot + " 是空的 / Slot " + slot + " is empty"));
             return 0;
         }
         ctx.getSource().sendSuccess(() -> Component.literal("取出 " + got + " 枚，当前 "
+                + storage.count() + "/" + storage.getContainerSize()
+                + " / Took " + got + ", now "
                 + storage.count() + "/" + storage.getContainerSize()), false);
         return taken;
     }
@@ -143,7 +152,7 @@ public final class BoxCommand {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         ItemStack box = heldBox(player);
         if (box == null) {
-            ctx.getSource().sendFailure(Component.literal("手上没有月光宝盒"));
+            ctx.getSource().sendFailure(Component.literal("手上没有月光宝盒 / No moonlight box in hand"));
             return 0;
         }
         MoonlightBoxStorage storage = new MoonlightBoxStorage(box);
@@ -154,6 +163,8 @@ public final class BoxCommand {
         }
         int moved = before - storage.count();
         ctx.getSource().sendSuccess(() -> Component.literal("倒出 " + moved + " 枚，盒子剩 "
+                + storage.count() + "/" + storage.getContainerSize()
+                + " / Emptied " + moved + ", box now "
                 + storage.count() + "/" + storage.getContainerSize()), false);
         return moved;
     }
