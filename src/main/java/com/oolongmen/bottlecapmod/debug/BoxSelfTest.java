@@ -8,6 +8,7 @@ import com.oolongmen.bottlecapmod.item.MoonlightBoxItem;
 import com.oolongmen.bottlecapmod.item.MoonlightBoxStorage;
 import com.oolongmen.bottlecapmod.item.MoonlightBoxTier;
 import com.oolongmen.bottlecapmod.menu.MoonlightBoxMenu;
+import com.oolongmen.bottlecapmod.menu.MoonlightBoxOpener;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -127,6 +128,19 @@ public final class BoxSelfTest {
         check("shift 倒空", shiftBox.count() == 0, "count=" + shiftBox.count());
         check("倒回背包", fake.getInventory().countItem(ModItems.capOrNull(CapMaterial.PLASTIC).asItem()) == 3,
                 "inventory has " + fake.getInventory().countItem(ModItems.capOrNull(CapMaterial.PLASTIC).asItem()));
+
+        // 10 命令树：/bottlecap box {open,dump,put,take,moveall}
+        var root = server.getCommands().getDispatcher().getRoot();
+        var bottlecap = root.getChild("bottlecap");
+        var boxNode = bottlecap == null ? null : bottlecap.getChild("box");
+        check("/bottlecap 存在", bottlecap != null, "root");
+        for (String sub : new String[]{"open", "dump", "put", "take", "moveall"}) {
+            check("命令 " + sub, boxNode != null && boxNode.getChild(sub) != null,
+                    "bottlecap box " + sub);
+        }
+
+        // 11 开窗入口：空手拒绝；假玩家无连接时安全返回 false
+        check("空物品开窗被拒", !MoonlightBoxOpener.open(fake, ItemStack.EMPTY), "empty stack");
 
         fake.discard();
     }
