@@ -69,5 +69,6 @@
   "bottlecapmod.press.status_no_mold": "No mold — right-click with a bottle cap mold",
   "bottlecapmod.press.tier.3": "Pristine",
   "bottlecapmod.press.tier.2": "Worn",
-  "bottlecapmod.press.tier.1": "Failing"
+  "bottlecapmod.press.tier.1": "Failing",
+  "container.bottlecapmod.moonlight_box": "Moonlight Box"
 }

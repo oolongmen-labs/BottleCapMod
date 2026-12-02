@@ -69,5 +69,6 @@
   "bottlecapmod.press.status_no_mold": "没有模具，手持瓶盖模具右键装载",
   "bottlecapmod.press.tier.3": "完好",
   "bottlecapmod.press.tier.2": "轻微磨损",
-  "bottlecapmod.press.tier.1": "濒临报废"
+  "bottlecapmod.press.tier.1": "濒临报废",
+  "container.bottlecapmod.moonlight_box": "月光宝盒"
 }
