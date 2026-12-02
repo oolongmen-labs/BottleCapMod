@@ -36,6 +36,7 @@ public class BottleCapMod implements ModInitializer {
 		ModMenus.register();
 		BottleCapThrowPayload.registerServerReceiver();
 		BottleCapHandThrowPayload.registerServerReceiver();
+		com.oolongmen.bottlecapmod.net.OpenMoonlightBoxPayload.registerServerReceiver();
 		ModLootTables.register();
 		SteelCloudTradeCompat.init();
 		com.oolongmen.bottlecapmod.command.BoxCommand.register();
