@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -114,12 +115,22 @@ public class TerrainBlockEntityRenderer implements BlockEntityRenderer<TerrainBl
     private void renderMoonlightBox(PoseStack poseStack, VertexConsumer consumer, TerrainPart part,
                                     int light, int overlay) {
         String tier = tierOf(part);
-        TextureAtlasSprite top = atlasSprite("item/moonlight_box_" + tier);
+        // 三级回退：本等级物品图 -> 塑料物品图 -> 共用侧面图。
+        TextureAtlasSprite top = pick("item/moonlight_box_" + tier);
         if (top == null) {
-            top = atlasSprite("item/moonlight_box_plastic");
+            top = pick("item/moonlight_box_plastic");
         }
-        TextureAtlasSprite side = atlasSprite("block/moonlight_box_side");
+        TextureAtlasSprite side = pick("block/moonlight_box_side");
+        if (top == null) {
+            top = side;
+        }
+        if (side == null) {
+            side = top;
+        }
         if (top == null || side == null) {
+            // 一个都取不到：不整块不画，退回其它地形用的通用盒子渲染，
+            // 至少能看到一个实体方块，而不是"右键没反应"。
+            renderBox(poseStack, consumer, part.localBox(), genericSprite(), light, overlay);
             return;
         }
 
@@ -170,6 +181,29 @@ public class TerrainBlockEntityRenderer implements BlockEntityRenderer<TerrainBl
         return atlasSprites.computeIfAbsent(path, key -> Minecraft.getInstance()
                 .getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
                 .apply(BottleCapMod.id(key)));
+    }
+
+    /**
+     * 取图集贴图，但"缺失贴图"当作没取到。
+     * TextureAtlas#apply 找不到时不会返回 null，而是给 missing sprite，
+     * 所以不能再用 == null 判断，必须和 missingSprite 比。
+     */
+    private TextureAtlasSprite pick(String path) {
+        TextureAtlasSprite sprite = atlasSprite(path);
+        if (sprite == null) {
+            return null;
+        }
+        return sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation()) ? null : sprite;
+    }
+
+    /** 最后的兜底贴图：别的地形也在用的课本图；连它都没有就用石头。 */
+    private TextureAtlasSprite genericSprite() {
+        TextureAtlasSprite sprite = pick("block/terrain_textbook");
+        if (sprite != null) {
+            return sprite;
+        }
+        return Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
+                .apply(new ResourceLocation("minecraft", "block/stone"));
     }
 
     private static int scale(int channel, float factor) {
