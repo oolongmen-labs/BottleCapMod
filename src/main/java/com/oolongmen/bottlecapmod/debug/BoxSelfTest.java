@@ -46,6 +46,7 @@ public final class BoxSelfTest {
                 failures++;
             }
             BottleCapMod.LOGGER.info("[boxtest] 结束，失败 {} 项", failures);
+            SelfTestExit.schedule(server);
         });
     }
 

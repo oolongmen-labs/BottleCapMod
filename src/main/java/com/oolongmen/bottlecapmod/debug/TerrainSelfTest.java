@@ -46,6 +46,7 @@ public final class TerrainSelfTest {
             } catch (Throwable t) {
                 BottleCapMod.LOGGER.warn("[selftest] 地形自检异常", t);
             }
+            SelfTestExit.schedule(server);
         });
     }
 
