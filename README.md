@@ -69,21 +69,21 @@ Minecraft **1.20.1** / Fabric。瓶盖是一种可弹射、可合成、可收藏
 ### 月光宝盒
 - **箱子式界面**：一行 9 格，行数 = 容量 ÷ 9（9/18/…/63 → 1～7 行），上区存瓶盖、下区是玩家背包；
   上区只收瓶盖，且受"盒子等级 + 2"限制，一格一枚；
-- 打开方式：目前用 `/bcbox open`（服务端命令）；按 E 打开的这一环还没接；
+- 打开方式：手持盒子按 **E**（替代原版物品栏，不会打开物品栏）；`/bottlecap box open` 是等价命令；
 - 物品栏内仍保留收纳袋同款快捷交互：右键空格取一枚、右键瓶盖格吸一枚；
 - 右键方块 = 放置成场地地形，盒子里的瓶盖与容量**跟着方块走**，拆掉时原样掉回；
 - 扩容配方：3×3 里放一个盒子 + 一枚同等级原材料锭（自定义配方类型 `bottlecapmod:moonlight_box_upgrade`，搬运 NBT）。
 
-### 调试命令（`/bcbox`）
+### 调试命令（`/bottlecap`）
 玩家在 GUI 里做的每个动作都有一条等价命令，走的是同一份代码：
 
 | 命令 | 等价操作 |
 |---|---|
-| `/bcbox open` | 手持盒子按 E（打开界面） |
-| `/bcbox dump` | 看界面里有什么 |
-| `/bcbox put <n>` | 背包里 shift 点击瓶盖 |
-| `/bcbox take <slot> [n]` | 从槽位把瓶盖拖出来 |
-| `/bcbox moveall` | 界面里 shift 把盒子倒空 |
+| `/bottlecap box open` | 手持盒子按 E（打开界面） |
+| `/bottlecap box dump` | 看界面里有什么 |
+| `/bottlecap box put <n>` | 背包里 shift 点击瓶盖 |
+| `/bottlecap box take <slot> [n]` | 从槽位把瓶盖拖出来 |
+| `/bottlecap box moveall` | 界面里 shift 把盒子倒空 |
 
 服务端自检（无客户端）：`JAVA_TOOL_OPTIONS="-Dbottlecap.boxtest=true" ./gradlew runServer`，
 日志里 `[boxtest] PASS/FAIL` 逐项打印容量、存取、等级拒绝、扩容、shift 转移。
