@@ -36,14 +36,23 @@ public class BottleCapItem extends Item {
     }
 
     /**
-     * 通用标签材质在名字后面补上“原材料实际由谁提供”，
-     * 因为同一个标签可能被多家模组填充，只有运行时才知道。
+     * 通用标签材质在名字后面补上“这一枚的原材料由谁提供”。
+     *
+     * <p>来源优先读物品自己的 NBT（压制台入料时写下），这样同一材质的瓶盖
+     * 来自不同模组时能分开显示；没有记录的老物品或创造栏物品才回退到
+     * “标签第一个条目”的全局近似值。固定原料的材质来源是确定的，不拼后缀。
      */
     @Override
     public Component getName(ItemStack stack) {
         Component base = super.getName(stack);
-        String source = CapTagSource.sourceMod(material);
-        if (source == null) {
+        if (material.tag() == null) {
+            return base;
+        }
+        String namespace = CapSourceTag.read(stack);
+        String source = namespace != null
+                ? CapTagSource.displayName(namespace)
+                : CapTagSource.sourceMod(material);
+        if (source == null || source.isEmpty()) {
             return base;
         }
         return Component.translatable("bottlecapmod.name.source", base, source);
