@@ -4,6 +4,7 @@ import com.oolongmen.bottlecapmod.BottleCapConfig;
 import com.oolongmen.bottlecapmod.ModItems;
 import com.oolongmen.bottlecapmod.entity.BottleCapEntity;
 import com.oolongmen.bottlecapmod.item.CapMaterial;
+import com.oolongmen.bottlecapmod.item.CapSourceTag;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -64,6 +65,9 @@ public class BottleCapPressBlockEntity extends BlockEntity implements WorldlyCon
     /** 本批对应的材质，原料吃光后仍要记住压什么。 */
     @Nullable
     private CapMaterial active;
+    /** 本批原料的所属模组命名空间；跨 tick、跨存档都跟着批次走。 */
+    @Nullable
+    private String activeSource;
 
     public BottleCapPressBlockEntity(BlockPos pos, BlockState state) {
         super(com.oolongmen.bottlecapmod.ModBlockEntities.BOTTLE_CAP_PRESS, pos, state);
@@ -141,6 +145,7 @@ public class BottleCapPressBlockEntity extends BlockEntity implements WorldlyCon
         }
         this.active = material;
         this.pending = Math.max(1, material.capsPerUnit());
+        this.activeSource = CapSourceTag.namespaceOf(input);
         input.shrink(1);
         if (input.isEmpty()) {
             items.set(SLOT_INPUT, ItemStack.EMPTY);
@@ -160,11 +165,13 @@ public class BottleCapPressBlockEntity extends BlockEntity implements WorldlyCon
             // 前置模组没装、这种瓶盖根本没注册：停机，别空转
             this.pending = 0;
             this.active = null;
+            this.activeSource = null;
             setChanged();
             return;
         }
 
         ItemStack cap = new ItemStack(item);
+        CapSourceTag.write(cap, this.activeSource);
         if (!pushBelow(level, cap)) {
             placeInFront(level, cap);
         }
@@ -320,6 +327,7 @@ public class BottleCapPressBlockEntity extends BlockEntity implements WorldlyCon
         while (count > 0) {
             int size = Math.min(count, item.getMaxStackSize());
             ItemStack stack = new ItemStack(item, size);
+            CapSourceTag.write(stack, this.activeSource);
             double x = pos.getX() + 0.5D;
             double y = pos.getY() + 0.5D;
             double z = pos.getZ() + 0.5D;
@@ -341,6 +349,9 @@ public class BottleCapPressBlockEntity extends BlockEntity implements WorldlyCon
         if (this.active != null) {
             tag.putString("Active", this.active.key());
         }
+        if (this.activeSource != null) {
+            tag.putString("Source", this.activeSource);
+        }
     }
 
     @Override
@@ -352,6 +363,7 @@ public class BottleCapPressBlockEntity extends BlockEntity implements WorldlyCon
         this.pending = tag.getInt("Pending");
         this.progress = tag.getInt("Progress");
         this.active = null;
+        this.activeSource = tag.contains("Source") ? tag.getString("Source") : null;
         if (tag.contains("Active")) {
             String key = tag.getString("Active");
             for (CapMaterial material : CapMaterial.values()) {
