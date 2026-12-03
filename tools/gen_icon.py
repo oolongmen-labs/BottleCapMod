@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """生成模组图标 assets/bottlecapmod/icon.png（128x128）。
 
-和贴图同一套画法：先在 16x16 逻辑网格上画，再整数倍放大，保证像素块清晰，
+和贴图同一套画法：先在 32x32 逻辑网格上画，再整数倍放大，保证像素块清晰，
 与游戏内物品风格一致。
 """
 from __future__ import annotations
@@ -54,7 +54,6 @@ def build() -> Image.Image:
             ang = math.atan2(dy, dx)
             phase = (ang + math.pi) / (2 * math.pi) * 20
             frac = abs(phase - round(phase)) * 2.0
-            edge_r = R_TOOTH + (R_OUT - R_TOOTH) * (1.0 - frac) ** 1.6
 
             if r > R_DISC:
                 peak = 1.0 - frac
