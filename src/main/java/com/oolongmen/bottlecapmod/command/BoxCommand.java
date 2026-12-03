@@ -7,7 +7,6 @@ import com.oolongmen.bottlecapmod.item.MoonlightBoxItem;
 import com.oolongmen.bottlecapmod.item.MoonlightBoxStorage;
 import com.oolongmen.bottlecapmod.menu.MoonlightBoxMenu;
 import com.oolongmen.bottlecapmod.menu.MoonlightBoxOpener;
-import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -31,10 +30,9 @@ public final class BoxCommand {
     private BoxCommand() {
     }
 
-    public static void register() {
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-                dispatcher.register(Commands.literal("bottlecap")
-                        .then(Commands.literal("box")
+    /** {@code /bottlecap box} 子树；根命令由 {@link BottleCapCommand} 统一注册。 */
+    public static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> node() {
+        return Commands.literal("box")
                                 .then(Commands.literal("open").executes(BoxCommand::open))
                                 .then(Commands.literal("dump").executes(BoxCommand::dump))
                                 .then(Commands.literal("put")
@@ -45,7 +43,7 @@ public final class BoxCommand {
                                                 .executes(BoxCommand::take)
                                                 .then(Commands.argument("count", IntegerArgumentType.integer(1, 63))
                                                         .executes(BoxCommand::take))))
-                                .then(Commands.literal("moveall").executes(BoxCommand::moveAll)))));
+                                .then(Commands.literal("moveall").executes(BoxCommand::moveAll));
     }
 
     // ---------------------------------------------------------------- 子命令
