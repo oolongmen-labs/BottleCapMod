@@ -39,9 +39,10 @@ public class BottleCapMod implements ModInitializer {
 		com.oolongmen.bottlecapmod.net.OpenMoonlightBoxPayload.registerServerReceiver();
 		ModLootTables.register();
 		SteelCloudTradeCompat.init();
-		com.oolongmen.bottlecapmod.command.BoxCommand.register();
+		com.oolongmen.bottlecapmod.command.BottleCapCommand.register();
 		com.oolongmen.bottlecapmod.debug.TerrainSelfTest.register();
 		com.oolongmen.bottlecapmod.debug.BoxSelfTest.register();
+		com.oolongmen.bottlecapmod.debug.CapSelfTest.register();
 
 		LOGGER.info("BottleCapMod loaded: {} bottle cap types, {} moonlight boxes, {} terrain types registered",
 				ModItems.caps().size(), ModItems.boxes().size(),
