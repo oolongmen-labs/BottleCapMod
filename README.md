@@ -106,6 +106,9 @@ Gradle / Loom 自身需要 **JDK 25** 才能跑（`loom_version=1.19-SNAPSHOT` �
 - **模板清理**：删除 Fabric 模板自带的两个空注入 mixin，`fabric.mod.json` 的占位简介/作者/链接改为真实信息，`build.gradle` 去掉未使用的 `maven-publish` 与空 `repositories`，根目录占位脚本 `gen_assets.py` 删除。
 - **模组图标重绘**：`assets/bottlecapmod/icon.png` 改为 128×128 铜色瓶盖，与贴图同一套像素画法，生成器在 `tools/gen_icon.py`。
 - **许可改为 MIT**：由模板默认的 CC0-1.0 换成 MIT，jar 内随包分发 `LICENSE_bottlecapmod`。
+- **修复：不拿宝盒时 E 打不开物品栏**。之前客户端 tick 里无条件先 `consumeClick()` 再判断手上有没有盒子，
+  E 被吞掉后原版拿不到这次点击，物品栏永远打不开；改为先判断手持物，只有拿着月光宝盒才吃掉这次按键。
+  服务端等效验证：空手执行 `/bottlecap box open` 应提示"手上没有月光宝盒"，手持宝盒执行才开界面。
 
 存档兼容口径：测试版之间不保证兼容；发布正式版之后，所有新版本须兼容全部旧正式版。
 
