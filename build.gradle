@@ -50,3 +50,12 @@ jar {
 		rename { "${it}_$projectName"}
 	}
 }
+
+// 跑游戏用 Java 17，和构建用的 JDK 25 分开。
+// 低版本 loader（0.15.x）自带的 Mixin 0.8.5 读不了 JDK 25 的 java.base 类文件版本，
+// 在 JDK 25 上启动会直接 ClassNotFoundException: java.lang.System；产物本身是 Java 17 字节码，跑 17 才是目标环境。
+tasks.withType(JavaExec).configureEach {
+	javaLauncher = javaToolchains.launcherFor {
+		languageVersion = JavaLanguageVersion.of(17)
+	}
+}

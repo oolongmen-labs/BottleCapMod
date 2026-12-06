@@ -38,13 +38,14 @@ public final class TerrainSelfTest {
 
     public static void register() {
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-            if (!Boolean.getBoolean("bottlecap.selftest")) {
+            // 开关沿用文档里的 -Dbottlecap.terraintest=true；旧名 bottlecap.selftest 也认，避免老脚本失效
+            if (!Boolean.getBoolean("bottlecap.terraintest") && !Boolean.getBoolean("bottlecap.selftest")) {
                 return;
             }
             try {
                 run(server);
             } catch (Throwable t) {
-                BottleCapMod.LOGGER.warn("[selftest] 地形自检异常", t);
+                BottleCapMod.LOGGER.warn("[terraintest] 地形自检异常", t);
             }
             SelfTestExit.schedule(server);
         });
@@ -69,7 +70,7 @@ public final class TerrainSelfTest {
         int def = com.oolongmen.bottlecapmod.BottleCapConfig.boxDefaultCapacity();
         int step = com.oolongmen.bottlecapmod.BottleCapConfig.boxCapacityStep();
         int max = com.oolongmen.bottlecapmod.BottleCapConfig.boxMaxCapacity();
-        BottleCapMod.LOGGER.info("[selftest] capacity config: default={} step={} max={}", def, step, max);
+        BottleCapMod.LOGGER.info("[terraintest] capacity config: default={} step={} max={}", def, step, max);
 
         for (int raw : new int[]{0, 8, 16, 54, 63, 64}) {
             ItemStack stack = new ItemStack(ModItems.boxItem(MoonlightBoxTier.PLASTIC));
@@ -77,7 +78,7 @@ public final class TerrainSelfTest {
                 stack.getOrCreateTag().putInt(
                         com.oolongmen.bottlecapmod.item.MoonlightBoxItem.TAG_CAPACITY, raw);
             }
-            BottleCapMod.LOGGER.info("[selftest] capacity raw={} -> shown={} upgradeable={}",
+            BottleCapMod.LOGGER.info("[terraintest] capacity raw={} -> shown={} upgradeable={}",
                     raw, com.oolongmen.bottlecapmod.item.MoonlightBoxItem.capacity(stack),
                     com.oolongmen.bottlecapmod.item.MoonlightBoxItem.capacity(stack) < max);
         }
@@ -102,14 +103,14 @@ public final class TerrainSelfTest {
         try {
             result = TerrainPlacer.place(context, type, data, SoundEvents.BUNDLE_INSERT);
         } catch (Throwable t) {
-            BottleCapMod.LOGGER.warn("[selftest] {} 抛异常", label, t);
+            BottleCapMod.LOGGER.warn("[terraintest] {} 抛异常", label, t);
             return;
         }
 
         BlockPos cell = base.above();
         String parts = world.getBlockEntity(cell) instanceof TerrainBlockEntity be
                 ? be.parts().toString() : "no-block-entity";
-        BottleCapMod.LOGGER.info("[selftest] {} -> result={} state={} dropped={} parts={}",
+        BottleCapMod.LOGGER.info("[terraintest] {} -> result={} state={} dropped={} parts={}",
                 label, result, world.getBlockState(cell),
                 stack.getCount(), parts);
     }
