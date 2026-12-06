@@ -108,7 +108,8 @@ boolean isGovernmentTradeable(ItemStack); // 是瓶盖 && 等级 ≤ 上限
 
 **Fabric Loader 尽可能支持低版本**：默认按当前 1.20.1 能跑的最低 loader 定下界，让老整合包不必为了本模组升级整个加载器；**但如果的确有需求，也可以支持高版本**（比如某次改动必须用到新 loader 的 API 或新 Fabric API 版本才能实现），此时才把 `loader_version` 与 `fabric.mod.json` 的 `depends` 一起抬上去，并在「更新记录」写明是哪条需求抬的。
 
-当前下界是 **`fabricloader >= 0.15.6`**，由 Fabric API 的下界决定（`0.92.2+1.20.1` 要求 loader ≥ 0.15.6）；想再往下就要换更老的 Fabric API，收益不大，停在这里。
+当前下界是 **`fabricloader >= 0.16.10`**：与钢云纪元、彩虹市三个仓库统一到同一口径，整合包只需要一个 loader 版本就能同时装齐三个模组。
+Fabric API 仍是 `0.92.2+1.20.1`（它自己只要求 loader ≥ 0.15.6，本模组不再靠它压低下界）；往下再把 loader 降到 0.15.x 已经没有意义，只会让三个仓库的安装门槛重新分裂。
 
 ## 构建
 
@@ -117,7 +118,7 @@ boolean isGovernmentTradeable(ItemStack); // 是瓶盖 && 等级 ≤ 上限
 ./gradlew runServer
 ```
 
-Gradle / Loom 需 **JDK 25** 运行，产物是 **Java 17** 字节码；模组声明 `fabricloader >= 0.15.6`。
+Gradle / Loom 需 **JDK 25** 运行，产物是 **Java 17** 字节码；模组声明 `fabricloader >= 0.16.10`。
 离线构建、锁文件、`runClient` 资源下载等坑见 `docs/BUILD.md`。
 
 ## 开发分支约定
@@ -126,6 +127,15 @@ Gradle / Loom 需 **JDK 25** 运行，产物是 **Java 17** 字节码；模组�
 - 分支保留一周，周日晚上并入 `main`（以 `main` 上动作为准）。
 
 ## 更新记录
+
+### week3 掉落与挖掘工具 / loader 统一（2026-12-06）
+
+- **修复：瓶盖制作台挖了不掉东西**。`bottlecapmod:bottle_cap_press` 设了 `requiresCorrectToolForDrops()`，但仓库里没有任何 `data/minecraft/tags/blocks/mineable/pickaxe.json`——方块既不在 `mineable/pickaxe` 里又要求工具，1.20.1 判定「工具不对」，玩家用镐挖也只碎不落。
+  新增 `data/minecraft/tags/blocks/mineable/pickaxe.json`（`bottle_cap_press`）与 `needs_stone_tool.json`（石镐以上），掉落表 `data/bottlecapmod/loot_tables/blocks/bottle_cap_press.json` 原本就在、内容正确，无需改动。
+- 场地地形 `bottlecapmod:terrain_block` 不使用掉落表：`getDrops` 恒为空、零件在 `playerDestroy` 里单独吐出（教学书 / 练习册 / 笔袋），因此保持「不要求工具」；只登记到 `mineable/axe` 说明它是木料类方块，不影响任何判定。
+- **loader 下界统一为 `>=0.16.10`**：与钢云纪元、彩虹市对齐，整合包一个 loader 版本就能同时装三个模组。`gradle.properties` 的 `loader_version` 同步 0.15.6 → 0.16.10，`fabric.mod.json` 的 `fabricloader` 下界、`docs/BUILD.md` / `docs/TESTING.md` / `docs/TRADE.md` 一并更新。
+  Fabric API 保持 `0.92.2+1.20.1` 不动（它只要求 loader ≥ 0.15.6，抬 loader 不会牵连它）。README「版本兼容原则」保留原意：**loader 尽可能支持低版本，确有需求才抬到高版本**。
+- 验证：`clean build` 通过（10 tasks）；`boxtest` / `captest` / `terraintest` 三项自检按文档命令全部通过。
 
 ### week3 构建与兼容（2026-12-06）
 

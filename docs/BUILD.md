@@ -7,10 +7,10 @@
 | Gradle / Loom 自身 | **JDK 25** | `loom_version=1.19.7`（已钉版本）要求运行时 JVM ≥ 25 |
 | 产物字节码 | **Java 17** | `build.gradle` 里固定 `options.release = 17` |
 | Minecraft | 1.20.1 | `gradle.properties` 的 `minecraft_version` |
-| Fabric Loader（模组声明） | `>=0.15.6` | `fabric.mod.json` 的 `depends`，低于此版本 loader 直接拒载；下界由 Fabric API 0.92.2 决定 |
+| Fabric Loader（模组声明） | `>=0.16.10` | `fabric.mod.json` 的 `depends`，低于此版本 loader 直接拒载；与钢云纪元 / 彩虹市统一口径 |
 | Fabric API | `0.92.2+1.20.1` | 0.92.6 起要求 loader ≥ 0.16.10，与低版本下界冲突，故停在 0.92.2 |
 
-整合包里装本模组时，loader 需 0.15.6 或更高。低于它时症状是启动器报依赖不满足、模组不加载。
+整合包里装本模组时，loader 需 0.16.10 或更高。低于它时症状是启动器报依赖不满足、模组不加载。
 
 loader 下界原则：**尽可能支持低版本，确有需求才抬到高版本**（详见 README「版本兼容原则」）。
 
