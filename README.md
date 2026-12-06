@@ -3,63 +3,93 @@
 Minecraft **1.20.1** / Fabric。瓶盖是一种可弹射、可合成、可收藏的小玩意儿，也是本模组的"货币级"通用材料；
 月光宝盒用来装瓶盖，场地地形用来摆课本、练习册和笔袋。
 
+本文件只做门面：一览、命令、配置入口和更新记录。细节按主题拆在 `docs/` 下。
+
 ## 内容一览
 
-| 类别 | 内容 |
-|---|---|
-| 瓶盖 | 23 个等级：塑料、软木塞、金、铝、锡、锌、铜、银、树脂、青金石、铅、黄铜、紫水晶、青铜、铁、镍、黑曜石、绿宝石、辉夜石、铀、钢、钻石、下界合金 |
-| 合成 | 一个瓶盖模具 + 一枚原材料锭/宝石 → 一枚瓶盖，返还模具；下界合金瓶盖在锻造台用下界合金升级模版 + 钻石瓶盖；塑料瓶盖由 3 黏液球 + 1 煤炭 → 2 塑料再合成 |
-| 弹射 | 手持瓶盖右键蓄力（经验条变成力度条，像马跳跃那样往复），松手弹出；空手/剑右键可改变弹射方式，撞击后才扣耐久 |
-| 月光宝盒 | 23 个等级，初始容量 8、每次扩容 +8、上限 64；只能存比自身高两级的瓶盖；可放置成地形 |
-| 场地地形 | `terrain_block` 一格内叠加多个零件（课本/练习册/笔袋/月光宝盒），碰撞箱按点击位置精确定位 |
+| 主题 | 一句话 | 细节 |
+| --- | --- | --- |
+| 瓶盖 | 23 个等级，塑料 0 → 下界合金 22，每个有独立的耐久/伤害/反弹/质量 | `docs/CAPS.md` |
+| 制作台 | 装模具 + 一份原料压出 2～8 枚；无 GUI，全靠右键与漏斗 | `docs/CAPS.md` 4 |
+| 弹射 | 准星指空气时蓄力弹射，撞后方块扣耐久 | `docs/CAPS.md` 2 |
+| 放置 | 准星指方块时右键放到该格地面 | `docs/CAPS.md` 2 |
+| 月光宝盒 | 23 个等级，初始 9 格、每次 +9、上限 63，能装"自身等级 + 2"以内的瓶盖 | `docs/BOX.md` |
+| 场地地形 | 一格叠加多个零件（课本/练习册/笔袋/月光宝盒），碰撞按点击位置 | `docs/TERRAIN.md` |
+| 钢云兼容 | 向政府柜台注册白名单来源并逐种补价，等级 ≤ 8 可交易 | `docs/TRADE.md` |
 
-### 月光宝盒
-- 物品栏内与收纳袋同款交互：右键空格取一枚、右键瓶盖格吸一枚，**只在 GUI 内生效**；
-- 右键方块 = 放置成场地地形，盒子里的瓶盖与容量**跟着方块走**，拆掉时原样掉回；
-- 扩容配方：3×3 里放一个盒子 + 一枚同等级原材料锭（自定义配方类型 `bottlecapmod:moonlight_box_upgrade`，搬运 NBT）。
+## 文档索引
 
-### 场地地形
-- 一格内的所有零件存在方块实体的 `Parts` 列表里，每个零件记录格内局部坐标、尺寸、朝向；
-- 合并放置超过 1 格或撞到实体 → 提示"放置失败：没有足够的空间，请按下潜行键重新放置"；
-- 放着月光宝盒的地形会带一条 `box-exists` 特殊点，指向盒子顶端中心（格内局部坐标），供后续玩法取用。
+| 文档 | 用途 | 什么时候看 |
+| --- | --- | --- |
+| `README.md` | 内容一览、命令速查、配置示例、更新记录 | 第一次进仓库 |
+| `docs/CAPS.md` | 材质表（23 级全数值）、放置/弹射分界、制作台、来源 NBT | 改数值、加材质、查配方 |
+| `docs/BOX.md` | 月光宝盒容量、界面、NBT、扩容配方 | 改盒子手感或存储 |
+| `docs/TERRAIN.md` | 场地地形零件、放置规则、锚点、渲染 | 改地形摆放或渲染 |
+| `docs/TRADE.md` | 与钢云纪元的白名单/物价表对接、定价表、验收命令 | 动兼容代码、调价 |
+| `docs/BUILD.md` | 构建环境、自检开关、常见坑 | 构建失败、配环境 |
+| `docs/TESTING.md` | 必须真人客户端验证的清单（带服务端等效命令） | 并 main 前、发版前 |
+| `docs/VERSIONING.md` | 版本号规则、递增时机、发版清单 | 改版本号、发版 |
 
-## 兼容：钢云纪元
+**维护约定**：一个主题一个文档，不再新开"临时说明.md"；文档与代码同一次提交；**每次代码或功能改动必须在「更新记录」写一条**，并同步受影响文档的对应章节（配置键、兼容口径、接口说明）。
 
-安装《钢云纪元：核心》+《钢云纪元：社会》时，本模组会向对方的售卖白名单注册一个来源：
+## 命令速查
 
+根命令 `/bottlecap`，两个分区。所有命令都先校验手持物，空手会明确报错。
+
+| 命令 | 等价操作 |
+| --- | --- |
+| `/bottlecap box open` | 手持月光宝盒按 E |
+| `/bottlecap box dump` | 看盒子界面里有什么 |
+| `/bottlecap box put <n>` | 背包里 shift 点击瓶盖 |
+| `/bottlecap box take <slot> [n]` | 从槽位拖出瓶盖 |
+| `/bottlecap box moveall` | shift 把盒子倒空 |
+| `/bottlecap cap info` | 看手持瓶盖的材质 key、等级、耐久、标签、`SourceMod` 与显示名 |
+
+服务端自检（无客户端，跑完自动关服）：
+
+```bash
+JAVA_TOOL_OPTIONS="-Dbottlecap.boxtest=true"     ./gradlew runServer
+JAVA_TOOL_OPTIONS="-Dbottlecap.captest=true"     ./gradlew runServer
+JAVA_TOOL_OPTIONS="-Dbottlecap.terraintest=true" ./gradlew runServer
 ```
-SalePolicyService#registerSource(Identifier("bottlecapmod", "bottlecap-trade-whitelist"), 50, predicate)
-```
 
-判定规则：**是瓶盖，且等级 ≤ `government_trade.max_cap_level`（默认 8，即塑料 0 ～ 树脂 8）**。
-对方的白名单是三处并集（内置数据 / 配置 / 模组 API），因此政府售货员会把这一档瓶盖当作可交易物资，
-货币、钱包、附魔物品仍然被对方硬性拒绝。
-
-两边映射不同（隔壁 Yarn、本模组 mojmap），所以对接代码走**反射**，只依赖对方非 Minecraft 的类名与方法名，
-未安装时安静跳过、不影响单独使用。实现见 `com/oolongmen/bottlecapmod/compat/SteelCloudTradeCompat.java`。
+各项检查内容见对应文档末节。
 
 ## 配置
 
-首次启动会在 `config/bottlecapmod.json` 生成模板，改完重启生效，数值越界会自动夹到合法范围。
+首次启动在 `config/bottlecapmod.json` 生成模板，改完重启生效，数值越界自动夹到合法范围。
 
 ```json
 {
-  "government_trade": { "max_cap_level": 8 },
+  "government_trade": {
+    "max_cap_level": 8,
+    "prices": {
+      "plastic": 4, "cork": 1, "gold": 20, "aluminum": 1,
+      "tin": 5, "zinc": 5, "copper": 9, "silver": 11, "resin": 1
+    }
+  },
   "moonlight_box": {
-    "default_capacity": 8,
-    "capacity_step": 8,
-    "max_capacity": 64,
+    "default_capacity": 9,
+    "capacity_step": 9,
+    "max_capacity": 63,
     "store_head_room": 2
+  },
+  "bottle_cap_press": {
+    "craft_ticks": 20,
+    "mold_tiers": 3,
+    "mold_wear_chance": 0.125,
+    "output_offset_step": 0.3
   }
 }
 ```
 
-- `government_trade.max_cap_level`：允许进入政府白名单的最高瓶盖等级（0 基，塑料 = 0）；
-- `moonlight_box.*`：盒子初始容量、每次扩容步长、容量上限、盒子相对瓶盖的可存等级跨度；
-- 战利品表里的盒子容量（初始 / 初始 + 步长）也跟着这两个数值走。
+- `government_trade.*`：白名单等级上限与政府卖价（0 = 不交易），详见 `docs/TRADE.md`；
+- `moonlight_box.*`：盒子容量与可存等级跨度，详见 `docs/BOX.md`；
+- `bottle_cap_press.*`：每枚 tick 数、模具档数、掉档概率、无容器时的摆放步长，详见 `docs/CAPS.md` 4；
+- 配置版本号 `config_version` 随结构变化递增，旧配置启动时自动补齐缺失段。
 
-**有意保留为硬编码的部分**：`CapMaterial` 里的耐久、伤害、反弹保留率、反弹次数属于战斗平衡表；
-`TerrainType` 里的书本尺寸属于几何设定。这两类没有开放配置接口，避免整合包随手改坏碰撞与手感。
+**有意保留为硬编码的部分**：`CapMaterial` 的耐久/伤害/反弹保留率/反弹次数（战斗平衡）、`massGrams`/`capsPerUnit`（配方换算）、
+`TerrainType` 的零件尺寸（几何）、`BottleCapEntityRenderer` 的直径/高度/倾角（美术）。这几类不开放配置，避免整合包改坏碰撞与手感。
 
 ## 模组接口
 
@@ -72,15 +102,58 @@ int maxGovernmentTradeLevel();            // 当前配置的政府交易上限
 boolean isGovernmentTradeable(ItemStack); // 是瓶盖 && 等级 ≤ 上限
 ```
 
-其它模组想做自己的兼容判定，直接调 `BottleCapApi.isGovernmentTradeable(stack)` 即可复用同一套口径。
+其它模组做兼容判定时直接调 `BottleCapApi.isGovernmentTradeable(stack)`，复用同一套口径。
 
 ## 构建
 
 ```bash
-./gradlew build        # 产物在 build/libs/bottlecapmod-1.0.0.jar
-./gradlew runServer    # 起一个开发服务器
+./gradlew build        # 产物 build/libs/bottlecapmod-1.0.0.jar
+./gradlew runServer
 ```
+
+Gradle / Loom 需 **JDK 25** 运行，产物是 **Java 17** 字节码；模组声明 `fabricloader >= 0.20.1`，整合包 loader 必须跟上。
+离线构建、锁文件、`runClient` 资源下载等坑见 `docs/BUILD.md`。
+
+## 开发分支约定
+
+- 分支名标周次：`feat/week1`、`feat/week2`…… 不建 PR，直接推到同名分支；
+- 分支保留一周，周日晚上并入 `main`（以 `main` 上动作为准）。
+
+## 更新记录
+
+### week2 文档拆分（2026-12-06）
+
+- **根因**：README 涨到 244 行，玩法、数值、兼容、配置、命令混在一处，改一个价格要翻半个文件，交叉引用也没法指名章节。按钢云纪元的做法改成「README 门面 + `docs/` 一主题一文件 + 数字章节 + 文档索引」。
+- 新增 `docs/CAPS.md`（23 级材质全数值、放置/弹射分界、制作台、来源 NBT）、`docs/BOX.md`（容量/界面/NBT/扩容）、`docs/TERRAIN.md`（零件/放置规则/锚点/渲染）、`docs/TRADE.md`（白名单+物价表双门、9 档定价、验收命令）、`docs/BUILD.md`（JDK25/17、自检开关、锁文件坑）、`docs/TESTING.md`（实机清单，每项带服务端等效命令）。
+- README 收敛为：内容一览（一行一主题 + 指针）、文档索引、命令速查、配置示例、模组接口、构建、分支约定、更新记录。
+- 文档索引里新增「什么时候看」一列，新增文档必须登记，否则等于没写。
+
+### week2 文档机制
+
+- 新增 `docs/VERSIONING.md`：开发中版本号 = 下一个正式版号；`1.0.0` 发布后下一个测试版改 `1.1.0`（等通知）；版本不跟 `feat/weekN` 分支走，只在 `main` 发版时递增；测试版之间不保证存档兼容，正式版起向前兼容。
+- README 增加「文档索引」与维护约定：一个主题一个文档、文档随代码同提交、每次改动进更新记录。
+
+### week2（测试版）
+
+- **语言本地化收口**：材质名、地形名全部走 `bottlecapmod.material.<key>` / `bottlecapmod.terrain.<id>`，中英各 99 键对齐；调试命令反馈统一中英双语。
+- **月光宝盒容量**：9 起、每次扩容 +9、63 封顶；下界合金宝盒改由锻造台升级；配置 v2 自动迁移。
+- **统一命令根**：`/bcbox` 等旧命令并入 `/bottlecap box ...`，新增 `/bottlecap cap info` 查看材质、标签、NBT 来源与显示名。
+- **瓶盖来源按枚记录**：压制台在一批开始时记下原料所属命名空间，写进产出物的 `SourceMod` NBT，显示名据此拼后缀（如 `Tin Bottle Cap (thermal)`）；老物品无 NBT 时回退到标签推导，不补写。
+- **E 键开盒**：手持月光宝盒按 E 打开界面，走独立的开盒请求包，服务端自行读取手持物品。
+- **全部贴图重绘**：59 张 16×16 贴图改为原版风格像素画，生成器固定在 `tools/gen_textures.py`，固定随机种子可复现。
+- **自检自动关服**：`-Dbottlecap.*test=true` 跑完自检后服务端自行退出，避免残留进程占 Gradle 缓存锁。
+- **模板清理**：删除 Fabric 模板自带的两个空注入 mixin（`ExampleMixin` / `ExampleClientMixin`），`fabric.mod.json` 的占位简介/作者/链接改为真实信息，`build.gradle` 去掉未使用的 `maven-publish` 与空 `repositories`，根目录占位脚本 `gen_assets.py` 删除。
+- **模组图标重绘**：`assets/bottlecapmod/icon.png` 改为 128×128 铜色瓶盖，与贴图同一套像素画法，生成器在 `tools/gen_icon.py`。
+- **许可改为 MIT**：由模板默认的 CC0-1.0 换成 MIT，jar 内随包分发 `LICENSE_bottlecapmod`。
+- **修复：不拿宝盒时 E 打不开物品栏**。根因是客户端 tick 里无条件先 `keyInventory.consumeClick()` 再判断手上有没有盒子，E 被吞掉后原版拿不到这次点击，物品栏永远打不开；改为先判断手持物，只有拿着月光宝盒才吃掉这次按键（`f53eea4`）。
+  服务端等效验证：空手执行 `/bottlecap box open` 应提示"手上没有月光宝盒"，手持宝盒执行才开界面。
+- **政府柜台定价**：钢云纪元改版后政府柜台只认物价表（`data/steelcloud/prices.json`），白名单内的瓶盖缺价仍会被丢在补货阶段。现改为对接 `PriceTableExtension#addItemPrice`，按原料成本给等级 ≤ 8 的 9 种瓶盖逐种补价
+  （塑料 4 / 软木塞 1 / 金 20 / 铝 1 / 锡 5 / 锌 5 / 铜 9 / 银 11 / 树脂 1，收购价由对方按 90% 算），且收购价一律不高于原料成本，避免"压盖卖政府"套利；价格可在 `government_trade.prices` 覆盖。
+  服务端实测（真实服务端 + RCON）：日志 `并补价 9 种瓶盖`，`/steelcloud society price "bottlecapmod:copper_bottle_cap"` 回"卖价 9 / 收购价 8"，`steel_bottle_cap` / `diamond` / `netherite` / `lead` 均"不卖 / 不收"；
+  首启模板含 `config_version:3` 且日志 `priced caps = 9`；把配置改回 v2 无 `prices` 段后重启，日志报"配置已升级到 v3"并自动补回价格。
+
+存档兼容口径：测试版之间不保证兼容；发布正式版之后，所有新版本须兼容全部旧正式版。
 
 ## 许可
 
-CC0-1.0。
+MIT，见 `LICENSE`。可以自由使用、修改、分发，包括商用，保留版权与许可声明即可。

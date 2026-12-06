@@ -1,0 +1,12 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "particle": "bottlecapmod:block/bottle_cap_press_side",
+    "down": "bottlecapmod:block/bottle_cap_press_top",
+    "up": "bottlecapmod:block/bottle_cap_press_top",
+    "north": "bottlecapmod:block/bottle_cap_press_front",
+    "south": "bottlecapmod:block/bottle_cap_press_side",
+    "east": "bottlecapmod:block/bottle_cap_press_side",
+    "west": "bottlecapmod:block/bottle_cap_press_side"
+  }
+}

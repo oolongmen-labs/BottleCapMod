@@ -49,7 +49,7 @@ public class MoonlightBoxItem extends Item {
     public static final String TAG_ITEMS = "Items";
 
     // 容量相关的数值全部来自 config/bottlecapmod.json，这里是默认值文档：
-    // 初始 8 / 每次扩容 +8 / 上限 64（见 BottleCapConfig#boxDefaultCapacity 等）。
+    // 初始 9 / 每次扩容 +9 / 上限 63（见 BottleCapConfig#boxDefaultCapacity 等）。
 
     private final MoonlightBoxTier tier;
 
@@ -79,15 +79,26 @@ public class MoonlightBoxItem extends Item {
 
     // ---------------------------------------------------------------- 数据读写
 
+    /**
+     * 盒子的实际容量。存档里的值会先向上对齐到"初始 + N 个扩容步长"，再夹进上限。
+     *
+     * <p>对齐是为了兼容旧存档：旧版盒子记的是 8 / 16 / 24…，在新设计（9 起、每次 +9）下
+     * 会显示成 9 / 18 / 27…，不会出现 16 这种"半档"容量。
+     */
     public static int capacity(ItemStack stack) {
         CompoundTag tag = stack.getTag();
         int fallback = BottleCapConfig.boxDefaultCapacity();
+        int step = BottleCapConfig.boxCapacityStep();
         int max = BottleCapConfig.boxMaxCapacity();
-        int value = tag == null ? fallback : tag.getInt(TAG_CAPACITY);
-        if (value < fallback) {
-            return fallback;
+        int value = tag == null ? 0 : tag.getInt(TAG_CAPACITY);
+        if (value <= 0) {
+            value = fallback;
         }
-        return Math.min(value, max);
+        if (step > 0 && value > fallback) {
+            int steps = (value - fallback + step - 1) / step;
+            value = fallback + steps * step;
+        }
+        return Math.max(fallback, Math.min(value, max));
     }
 
     public static ListTag items(ItemStack stack) {
@@ -107,8 +118,34 @@ public class MoonlightBoxItem extends Item {
         }
     }
 
+    /** 实际装了几枚（跳过空槽，兼容定位存储后的空条目）。 */
     public static int size(ItemStack stack) {
-        return items(stack).size();
+        ListTag list = items(stack);
+        int n = 0;
+        for (int i = 0; i < list.size(); i++) {
+            if (!ItemStack.of(list.getCompound(i)).isEmpty()) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /**
+     * 按槽位顺序整体写回。槽位是定位的：空槽写成空 compound，读回时当空气。
+     * 全空则直接删掉 Items 标签，不留 63 个空串。
+     */
+    public static void writeSlots(ItemStack box, List<ItemStack> slots) {
+        ListTag list = new ListTag();
+        boolean any = false;
+        for (ItemStack stack : slots) {
+            if (stack == null || stack.isEmpty()) {
+                list.add(new CompoundTag());
+            } else {
+                any = true;
+                list.add(stack.copyWithCount(1).save(new CompoundTag()));
+            }
+        }
+        writeItems(box, any ? list : new ListTag());
     }
 
     public static boolean isFull(ItemStack stack) {
@@ -138,28 +175,14 @@ public class MoonlightBoxItem extends Item {
         return tier.canStore(cap.material());
     }
 
-    /** 放入一枚（只放一枚，调用方负责从原栈里扣）。 */
+    /** 放入一枚（只放一枚，调用方负责从原栈里扣）。落到第一个空槽。 */
     public boolean insertOne(ItemStack box, ItemStack candidate) {
-        if (!canStore(box, candidate)) {
-            return false;
-        }
-        ListTag list = items(box);
-        list.add(candidate.copyWithCount(1).save(new CompoundTag()));
-        writeItems(box, list);
-        return true;
+        return new MoonlightBoxStorage(box).insertOne(candidate) >= 0;
     }
 
-    /** 取出一枚（后进先出），空盒返回 EMPTY。 */
+    /** 取出一枚（最靠后的非空槽），空盒返回 EMPTY。 */
     public ItemStack removeOne(ItemStack box) {
-        ListTag list = items(box);
-        if (list.isEmpty()) {
-            return ItemStack.EMPTY;
-        }
-        CompoundTag last = list.getCompound(list.size() - 1);
-        ItemStack taken = ItemStack.of(last);
-        list.remove(list.size() - 1);
-        writeItems(box, list);
-        return taken;
+        return new MoonlightBoxStorage(box).extractLast();
     }
 
     // ---------------------------------------------------------------- 物品栏交互
@@ -231,8 +254,11 @@ public class MoonlightBoxItem extends Item {
         }
         Level level = entity.level();
         for (int i = 0; i < list.size(); i++) {
-            Containers.dropItemStack(level, entity.getX(), entity.getY(), entity.getZ(),
-                    ItemStack.of(list.getCompound(i)));
+            ItemStack content = ItemStack.of(list.getCompound(i));
+            if (content.isEmpty()) {
+                continue;
+            }
+            Containers.dropItemStack(level, entity.getX(), entity.getY(), entity.getZ(), content);
         }
         entity.playSound(SoundEvents.BUNDLE_DROP_CONTENTS, 0.8F,
                 0.8F + level.getRandom().nextFloat() * 0.4F);
@@ -262,7 +288,7 @@ public class MoonlightBoxItem extends Item {
         tooltip.add(Component.translatable("bottlecapmod.moonlight_box.capacity", size, capacity)
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("bottlecapmod.moonlight_box.store_range",
-                        tier.topStorable().displayName())
+                        tier.topStorable().materialNameKey())
                 .withStyle(ChatFormatting.DARK_GRAY));
 
         if (size == 0) {
@@ -294,7 +320,10 @@ public class MoonlightBoxItem extends Item {
         List<ItemStack> result = new ArrayList<>();
         ListTag list = items(stack);
         for (int i = 0; i < list.size(); i++) {
-            result.add(ItemStack.of(list.getCompound(i)));
+            ItemStack content = ItemStack.of(list.getCompound(i));
+            if (!content.isEmpty()) {
+                result.add(content);
+            }
         }
         return result;
     }

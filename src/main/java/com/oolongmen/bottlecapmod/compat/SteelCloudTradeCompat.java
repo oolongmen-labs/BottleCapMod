@@ -1,7 +1,10 @@
 package com.oolongmen.bottlecapmod.compat;
 
+import com.oolongmen.bottlecapmod.BottleCapConfig;
 import com.oolongmen.bottlecapmod.BottleCapMod;
 import com.oolongmen.bottlecapmod.api.BottleCapApi;
+import com.oolongmen.bottlecapmod.item.CapMaterial;
+import com.oolongmen.bottlecapmod.item.MoonlightBoxTier;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.world.item.ItemStack;
@@ -11,7 +14,10 @@ import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
- * 与《钢云纪元：社会》的政府售卖白名单对接。
+ * 与《钢云纪元：社会》的政府柜台对接：售卖白名单来源 + 物价表补价。
+ *
+ * <p>两件事都要做：只进白名单不给价，补货阶段的"有价"检查会把瓶盖丢掉；
+ * 只给价不进白名单，柜台根本不会考虑这件物品。
  *
  * 隔壁仓库用的是 Yarn 映射（{@code net.minecraft.item.ItemStack} / {@code net.minecraft.util.Identifier}），
  * 本模组是 mojmap（{@code net.minecraft.world.item.ItemStack}），两套名字无法在编译期互相引用，
@@ -88,15 +94,80 @@ public final class SteelCloudTradeCompat {
             }
 
             registerSource.invoke(policy, key, PRIORITY, new CapTradePredicate());
+            int priced = registerPrices(identifierType);
             registered = true;
-            BottleCapMod.LOGGER.info("已向钢云纪元：社会注册政府售卖白名单来源（瓶盖等级 ≤ {}）",
-                    BottleCapApi.maxGovernmentTradeLevel());
+            BottleCapMod.LOGGER.info("已向钢云纪元：社会注册政府售卖白名单来源（瓶盖等级 ≤ {}），并补价 {} 种瓶盖",
+                    BottleCapApi.maxGovernmentTradeLevel(), priced);
             return true;
         } catch (ClassNotFoundException e) {
             return false;
         } catch (Throwable t) {
             BottleCapMod.LOGGER.warn("政府白名单对接失败：{}", t.toString());
             return false;
+        }
+    }
+
+    /**
+     * 给政府物价表补上瓶盖的买价（{@code PriceTableExtension#addItemPrice}）。
+     *
+     * <p>只补"等级 ≤ 配置上限"且配置里给了价的材质：瓶盖没有原版来源，物价表里本来没有它，
+     * 不补价的话补货阶段会被当成"无价"直接丢掉，永远上不了架。
+     * 收购价由隔壁按买价 90% 自动算，这里不重复算，也不再传。
+     *
+     * <p>隔壁的扩展表不随数据文件重载清空，所以只在这里注册一次即可。
+     * 接口不存在（老版本钢云）时静默跳过：白名单仍然有效，只是柜台不卖瓶盖。
+     *
+     * @return 成功补价的瓶盖种类数，仅用于日志
+     */
+    private static int registerPrices(Class<?> identifierType) {
+        Object extension;
+        try {
+            Class<?> extensionType = Class.forName("com.steelcloud.core.api.economy.PriceTableExtension");
+            Object optional = Class.forName("com.steelcloud.core.api.SteelCloudServices")
+                    .getMethod("find", Class.class).invoke(null, extensionType);
+            extension = optional instanceof Optional<?> o ? o.orElse(null) : null;
+            if (extension == null) {
+                return 0;
+            }
+            Method addItemPrice = null;
+            for (Method method : extensionType.getMethods()) {
+                if ("addItemPrice".equals(method.getName()) && method.getParameterCount() == 2
+                        && method.getParameterTypes()[0].equals(identifierType)
+                        && (method.getParameterTypes()[1] == long.class
+                        || method.getParameterTypes()[1] == int.class)) {
+                    addItemPrice = method;
+                    break;
+                }
+            }
+            if (addItemPrice == null) {
+                BottleCapMod.LOGGER.warn("钢云纪元：物价表补价接口签名变了，跳过补价");
+                return 0;
+            }
+            int maxLevel = BottleCapApi.maxGovernmentTradeLevel();
+            int priced = 0;
+            for (CapMaterial material : CapMaterial.values()) {
+                int level = MoonlightBoxTier.indexOf(material);
+                if (level < 0 || level > maxLevel) {
+                    continue;
+                }
+                int price = BottleCapConfig.tradePrice(material.key());
+                if (price <= 0) {
+                    continue;
+                }
+                Object key = newIdentifier(identifierType, KEY_NAMESPACE, material.itemId());
+                if (key == null) {
+                    continue;
+                }
+                addItemPrice.invoke(extension, key, (long) price);
+                priced++;
+            }
+            return priced;
+        } catch (ClassNotFoundException e) {
+            // 隔壁还是旧版本，没有补价接口
+            return 0;
+        } catch (Throwable t) {
+            BottleCapMod.LOGGER.warn("瓶盖补价失败：{}", t.toString());
+            return 0;
         }
     }
 

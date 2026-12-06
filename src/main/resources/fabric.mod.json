@@ -3,15 +3,16 @@
 	"id": "bottlecapmod",
 	"version": "${version}",
 	"name": "Bottle Cap Mod",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"description": "Throwable bottle caps you can press from raw materials, stored in upgradeable Moonlight Boxes and laid out as classroom terrain props.",
 	"authors": [
-		"Me!"
+		"oolongmen-labs"
 	],
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"homepage": "https://github.com/oolongmen-labs/BottleCapMod",
+		"sources": "https://github.com/oolongmen-labs/BottleCapMod",
+		"issues": "https://github.com/oolongmen-labs/BottleCapMod/issues"
 	},
-	"license": "CC0-1.0",
+	"license": "MIT",
 	"icon": "assets/bottlecapmod/icon.png",
 	"environment": "*",
 	"entrypoints": {

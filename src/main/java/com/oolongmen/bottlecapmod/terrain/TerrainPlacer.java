@@ -137,7 +137,11 @@ public final class TerrainPlacer {
     }
 
     private static InteractionResult fail(Player player, String messageKey) {
-        player.displayClientMessage(Component.translatable(messageKey).withStyle(ChatFormatting.RED), true);
+        com.oolongmen.bottlecapmod.BottleCapMod.LOGGER.info("[terrain] place rejected: {}", messageKey);
+        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+                && serverPlayer.connection != null) {
+            player.displayClientMessage(Component.translatable(messageKey).withStyle(ChatFormatting.RED), true);
+        }
         player.playNotifySound(SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.8F, 1.0F);
         return InteractionResult.FAIL;
     }

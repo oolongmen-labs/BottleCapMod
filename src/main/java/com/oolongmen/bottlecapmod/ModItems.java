@@ -14,6 +14,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -35,6 +36,10 @@ public final class ModItems {
 
     public static final Item BOTTLE_CAP_MOLD = register("bottle_cap_mold", new BottleCapMoldItem());
 
+    /** 瓶盖制作台方块物品。 */
+    public static final Item BOTTLE_CAP_PRESS = register("bottle_cap_press",
+            new BlockItem(ModBlocks.BOTTLE_CAP_PRESS, new Item.Properties()));
+
     /** 塑料：最低等级瓶盖的原料，由黏液球 + 煤炭合成。 */
     public static final Item PLASTIC = register("plastic", new Item(new Item.Properties()));
 
@@ -55,6 +60,7 @@ public final class ModItems {
                     output.accept(cap);
                 }
                 output.accept(BOTTLE_CAP_MOLD);
+                output.accept(BOTTLE_CAP_PRESS);
             })
             .build();
 

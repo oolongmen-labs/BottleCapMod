@@ -8,7 +8,9 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
@@ -39,6 +41,8 @@ public final class BottleCapClientCharge {
     }
 
     private static boolean charging;
+    /** 这一次按住右键是在放置瓶盖，整段按住都不蓄力（放置冷却）。 */
+    private static boolean suppressPress;
     private static int ticks;
     private static Mode mode = Mode.NONE;
     private static int targetId = -1;
@@ -64,6 +68,10 @@ public final class BottleCapClientCharge {
         }
 
         if (client.options.keyUse.isDown()) {
+            // 这一次按下用来放瓶盖：整段按住都不进入蓄力，松手也不会弹出去。
+            if (suppressPress) {
+                return;
+            }
             if (charging) {
                 ticks++;
                 long window = client.getWindow().getWindow();
@@ -80,6 +88,8 @@ public final class BottleCapClientCharge {
             return;
         }
 
+        // 松开鼠标：放置冷却只对"那一次按下"有效，松手即解除。
+        suppressPress = false;
         if (!charging) {
             return;
         }
@@ -95,7 +105,8 @@ public final class BottleCapClientCharge {
             mode = Mode.ENTITY;
             targetId = cap.getId();
             hitY = relativeY(entityHit, cap);
-        } else if (isLookingAtAir(client) && offhandCap(client) != null) {
+        } else if (pointsAtAir(client) && offhandCap(client) != null) {
+            // 准星指着空气 → 往空中弹射；指着实心方块 → 交给 useOn 放置。
             mode = Mode.HAND;
             targetId = -1;
             hitY = 0.5F;
@@ -105,6 +116,21 @@ public final class BottleCapClientCharge {
         charging = true;
         ticks = 0;
         tilt = 0.0F;
+    }
+
+    /**
+     * 放置瓶盖时由客户端调用：把这一次按住右键整段作废。
+     *
+     * 不这么做的话，刚放下的瓶盖正好生成在准星落点上，同一次点击会在下一 tick
+     * 被当作"要弹射这个瓶盖"，松手就以最小功率把它射出去。
+     */
+    public static void suppressCurrentPress() {
+        charging = false;
+        ticks = 0;
+        mode = Mode.NONE;
+        targetId = -1;
+        tilt = 0.0F;
+        suppressPress = true;
     }
 
     private static void fire(Minecraft client) {
@@ -123,8 +149,23 @@ public final class BottleCapClientCharge {
         }
     }
 
-    private static boolean isLookingAtAir(Minecraft client) {
-        return client.hitResult == null || client.hitResult.getType() == HitResult.Type.MISS;
+    /**
+     * 准星是不是指着"空气"。
+     *
+     * 这就是 F3 里 targeted block 那一行：原版的 {@code Minecraft#hitResult}
+     * 打到方块时是 BlockHitResult，什么都没打到是 MISS。这里把"打到的方块本身是空气"
+     * 也算空气，这样站在草丛、水面前面也能正常往空中弹射。
+     * 指向实心方块时返回 false，交给 {@code BottleCapItem#useOn} 去放置。
+     */
+    private static boolean pointsAtAir(Minecraft client) {
+        if (client.hitResult == null || client.hitResult.getType() == HitResult.Type.MISS) {
+            return true;
+        }
+        if (client.hitResult instanceof BlockHitResult blockHit && client.level != null) {
+            BlockPos pos = blockHit.getBlockPos();
+            return client.level.getBlockState(pos).isAir();
+        }
+        return false;
     }
 
     private static BottleCapItem offhandCap(Minecraft client) {
