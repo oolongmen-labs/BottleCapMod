@@ -12,6 +12,8 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * 本模组的运行期配置（config/bottlecapmod.json）。
@@ -32,8 +34,34 @@ public final class BottleCapConfig {
     /** 政府售货员允许收购/售卖的最高瓶盖等级（0 基序号，塑料 = 0）。 */
     private static int tradeMaxCapLevel = 8;
 
-    /** 配置结构版本；旧版本文件加载时会自动把月光宝盒容量迁移到 9 / +9 / 63。 */
-    private static final int CONFIG_VERSION = 2;
+    /**
+     * 政府售价（CHB / 枚），key 是材质名（{@code CapMaterial.key()}）。
+     *
+     * <p>定价基准是"这枚瓶盖的原料在政府物价表里值多少钱"，不是耐久等级：
+     * 铜锭 18 CHB 能压 2 枚 → 9 / 枚；锡锭按质量折价 → 5；金虽然耐久低但材料贵 → 20。
+     * 收购价由钢云按售价 90% 自动算，所以每个数字都刻意卡在
+     * "90% 不高于原料成本"这条线上，玩家拿锭压盖卖给政府不会凭空生钱。
+     * 0 = 不在政府柜台交易。
+     */
+    private static final Map<String, Integer> DEFAULT_TRADE_PRICES = new LinkedHashMap<>();
+
+    static {
+        DEFAULT_TRADE_PRICES.put("plastic", 4);   // (3 黏液球 10 + 1 煤 24) / 2 塑料 / 8 枚 = 3.4
+        DEFAULT_TRADE_PRICES.put("cork", 1);      // 木板 2 CHB / 6 枚 = 0.33
+        DEFAULT_TRADE_PRICES.put("gold", 20);     // 金锭按同质量折价 ≈ 40 / 2 枚
+        DEFAULT_TRADE_PRICES.put("aluminum", 1);  // 铝最轻，5.81 g / 7 枚 ≈ 0.8
+        DEFAULT_TRADE_PRICES.put("tin", 5);       // 15.70 g / 3 枚 ≈ 4.9
+        DEFAULT_TRADE_PRICES.put("zinc", 5);      // 15.33 g / 3 枚 ≈ 4.8
+        DEFAULT_TRADE_PRICES.put("copper", 9);    // 铜锭 18 CHB / 2 枚 = 9
+        DEFAULT_TRADE_PRICES.put("silver", 11);   // 22.56 g / 2 枚 ≈ 10.5
+        DEFAULT_TRADE_PRICES.put("resin", 1);     // 树脂砖便宜，2.47 g / 6 枚
+    }
+
+    /** 运行期生效的售价表（默认值 + 配置文件覆盖）。 */
+    private static final Map<String, Integer> tradePrices = new LinkedHashMap<>(DEFAULT_TRADE_PRICES);
+
+    /** 配置结构版本；旧版本文件加载时会自动把月光宝盒容量迁移到 9 / +9 / 63，并补上售价表。 */
+    private static final int CONFIG_VERSION = 3;
 
     /** 新建月光宝盒的初始容量。 */
     private static int boxDefaultCapacity = 9;
@@ -70,6 +98,15 @@ public final class BottleCapConfig {
             JsonObject trade = object(root, "government_trade");
             if (trade != null) {
                 tradeMaxCapLevel = intOf(trade, "max_cap_level", tradeMaxCapLevel);
+                JsonObject prices = object(trade, "prices");
+                if (prices != null) {
+                    for (String key : prices.keySet()) {
+                        if (key.startsWith("_")) {
+                            continue;
+                        }
+                        tradePrices.put(key, Math.max(0, intOf(prices, key, 0)));
+                    }
+                }
             }
             JsonObject press = object(root, "bottle_cap_press");
             if (press != null) {
@@ -95,9 +132,9 @@ public final class BottleCapConfig {
             }
             sanitize();
             BottleCapMod.LOGGER.info(
-                    "Config loaded: trade max cap level = {}, box capacity {}/{}/{} (+{}), store head room = {}, "
+                    "Config loaded: trade max cap level = {}, priced caps = {}, box capacity {}/{}/{} (+{}), store head room = {}, "
                             + "press {} ticks / {} mold tiers / wear {}, offset {}",
-                    tradeMaxCapLevel, boxDefaultCapacity, boxMaxCapacity, boxDefaultCapacity,
+                    tradeMaxCapLevel, pricedCapCount(), boxDefaultCapacity, boxMaxCapacity, boxDefaultCapacity,
                     boxCapacityStep, boxStoreHeadRoom,
                     pressCraftTicks, pressMoldTiers, pressMoldWearChance, pressOffsetStep);
         } catch (Exception e) {
@@ -108,6 +145,7 @@ public final class BottleCapConfig {
     private static void sanitize() {
         int maxLevel = com.oolongmen.bottlecapmod.item.MoonlightBoxTier.values().length - 1;
         tradeMaxCapLevel = Math.max(0, Math.min(maxLevel, tradeMaxCapLevel));
+        tradePrices.replaceAll((key, value) -> Math.max(0, Math.min(1_000_000, value)));
         boxDefaultCapacity = Math.max(1, boxDefaultCapacity);
         boxCapacityStep = Math.max(1, boxCapacityStep);
         boxMaxCapacity = Math.max(boxDefaultCapacity + boxCapacityStep, boxMaxCapacity);
@@ -129,6 +167,23 @@ public final class BottleCapConfig {
         box.addProperty("default_capacity", boxDefaultCapacity);
         box.addProperty("capacity_step", boxCapacityStep);
         box.addProperty("max_capacity", boxMaxCapacity);
+        // v3 起多了政府售价表：旧文件的 government_trade 段里没有 prices，补一份默认值，
+        // 否则升级后瓶盖不会有价，柜台也不会上架。
+        JsonObject trade = object(root, "government_trade");
+        if (trade == null) {
+            trade = new JsonObject();
+            trade.addProperty("_comment", "政府售货员允许交易的最高瓶盖等级。0 = 塑料瓶盖，8 = 树脂瓶盖。");
+            trade.addProperty("max_cap_level", tradeMaxCapLevel);
+            root.add("government_trade", trade);
+        }
+        if (!trade.has("prices")) {
+            JsonObject prices = new JsonObject();
+            prices.addProperty("_comment", "政府售价（CHB/枚），收购价由钢云按 90% 自动算；0 = 不在政府柜台交易。");
+            for (Map.Entry<String, Integer> entry : tradePrices.entrySet()) {
+                prices.addProperty(entry.getKey(), entry.getValue());
+            }
+            trade.add("prices", prices);
+        }
         root.addProperty("config_version", CONFIG_VERSION);
         // 旧文件可能连 bottle_cap_press 段都没有，迁移时把缺的段一并补上，
         // 免得用户打开配置发现少了半截。
@@ -170,10 +225,22 @@ public final class BottleCapConfig {
         String template = """
                 {
                   "_comment": "BottleCapMod 配置。改完重启生效；数值会自动夹到合法范围。",
-                  "config_version": 2,
+                  "config_version": 3,
                   "government_trade": {
                     "_comment": "政府售货员允许交易的最高瓶盖等级。0 = 塑料瓶盖，8 = 树脂瓶盖。",
-                    "max_cap_level": 8
+                    "max_cap_level": 8,
+                    "prices": {
+                      "_comment": "政府售价（CHB/枚），收购价由钢云按 90% 自动算；0 = 不在政府柜台交易。",
+                      "plastic": 4,
+                      "cork": 1,
+                      "gold": 20,
+                      "aluminum": 1,
+                      "tin": 5,
+                      "zinc": 5,
+                      "copper": 9,
+                      "silver": 11,
+                      "resin": 1
+                    }
                   },
                   "moonlight_box": {
                     "_comment": "月光宝盒容量：初始 / 每级扩容 / 上限，以及盒子比瓶盖高出的等级跨度。",
@@ -206,6 +273,21 @@ public final class BottleCapConfig {
 
     public static int tradeMaxCapLevel() {
         return tradeMaxCapLevel;
+    }
+
+    /** 某材质瓶盖的政府售价；0 表示不在政府柜台交易。 */
+    public static int tradePrice(String materialKey) {
+        return tradePrices.getOrDefault(materialKey, 0);
+    }
+
+    /** 当前生效的售价表（只读副本，按材质名索引）。 */
+    public static Map<String, Integer> tradePrices() {
+        return Map.copyOf(tradePrices);
+    }
+
+    /** 售价 > 0 的材质数量，仅用于日志。 */
+    private static int pricedCapCount() {
+        return (int) tradePrices.values().stream().filter(price -> price > 0).count();
     }
 
     public static int boxDefaultCapacity() {
@@ -247,6 +329,13 @@ public final class BottleCapConfig {
         JsonObject trade = new JsonObject();
         trade.addProperty("_comment", "政府售货员允许交易的最高瓶盖等级。0 = 塑料瓶盖，8 = 树脂瓶盖。");
         trade.addProperty("max_cap_level", tradeMaxCapLevel);
+        JsonObject prices = new JsonObject();
+        prices.addProperty("_comment", "政府售价（CHB/枚），收购价由钢云按 90% 自动算；0 = 不在政府柜台交易。"
+                + "定价按原料成本：铜 18/2 枚 = 9、锡按质量折价 5、金材料贵 20。");
+        for (Map.Entry<String, Integer> entry : tradePrices.entrySet()) {
+            prices.addProperty(entry.getKey(), entry.getValue());
+        }
+        trade.add("prices", prices);
         root.add("government_trade", trade);
         JsonObject box = new JsonObject();
         box.addProperty("_comment", "月光宝盒容量：初始 / 每级扩容 / 上限，以及盒子比瓶盖高出的等级跨度。");
