@@ -59,7 +59,7 @@ PriceTableExtension#addItemPrice(Identifier, long)
 
 ## 4. 命令与验收
 
-前置：真实服务端装好钢云 core + society + industry，本模组 jar 同样要求 `fabricloader >= 0.20.1`。
+前置：真实服务端装好钢云 core + society + industry，本模组 jar 同样要求 `fabricloader >= 0.15.6`。
 
 | 检查 | 命令 / 动作 | 期望 |
 | --- | --- | --- |

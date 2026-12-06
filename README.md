@@ -104,6 +104,12 @@ boolean isGovernmentTradeable(ItemStack); // 是瓶盖 && 等级 ≤ 上限
 
 其它模组做兼容判定时直接调 `BottleCapApi.isGovernmentTradeable(stack)`，复用同一套口径。
 
+## 版本兼容原则
+
+**Fabric Loader 尽可能支持低版本**：默认按当前 1.20.1 能跑的最低 loader 定下界，让老整合包不必为了本模组升级整个加载器；**但如果的确有需求，也可以支持高版本**（比如某次改动必须用到新 loader 的 API 或新 Fabric API 版本才能实现），此时才把 `loader_version` 与 `fabric.mod.json` 的 `depends` 一起抬上去，并在「更新记录」写明是哪条需求抬的。
+
+当前下界是 **`fabricloader >= 0.15.6`**，由 Fabric API 的下界决定（`0.92.2+1.20.1` 要求 loader ≥ 0.15.6）；想再往下就要换更老的 Fabric API，收益不大，停在这里。
+
 ## 构建
 
 ```bash
@@ -111,7 +117,7 @@ boolean isGovernmentTradeable(ItemStack); // 是瓶盖 && 等级 ≤ 上限
 ./gradlew runServer
 ```
 
-Gradle / Loom 需 **JDK 25** 运行，产物是 **Java 17** 字节码；模组声明 `fabricloader >= 0.20.1`，整合包 loader 必须跟上。
+Gradle / Loom 需 **JDK 25** 运行，产物是 **Java 17** 字节码；模组声明 `fabricloader >= 0.15.6`。
 离线构建、锁文件、`runClient` 资源下载等坑见 `docs/BUILD.md`。
 
 ## 开发分支约定
@@ -120,6 +126,16 @@ Gradle / Loom 需 **JDK 25** 运行，产物是 **Java 17** 字节码；模组�
 - 分支保留一周，周日晚上并入 `main`（以 `main` 上动作为准）。
 
 ## 更新记录
+
+### week3 构建与兼容（2026-12-06）
+
+- **loader 下界从 `>=0.20.1` 降到 `>=0.15.6`**：整合包里其它 Fabric 模组普遍还在 0.15.x，原先只要装本模组就逼着整个整合包升加载器，不装则模组静默不加载。新下界由 Fabric API 决定（`0.92.2` 要求 loader ≥ 0.15.6），已按该组合实测编译 + 自检。
+  同时 `fabric_api_version` 从 `0.92.12+1.20.1` 退到 `0.92.2+1.20.1`（0.92.6 起就要求 loader ≥ 0.16.10，与低版本目标冲突）；README 新增「版本兼容原则」：**loader 尽可能支持低版本，确有需求才抬到高版本**。
+- **`loom_version` 从 `1.19-SNAPSHOT` 钉成 `1.19.7`**：SNAPSHOT 会随上游随时换实现（当天解析到的其实就是 1.19.7），某天上游一改就可能编译失败或产物行为漂移；钉死后构建可复现。
+- 文档同步：`docs/BUILD.md` 环境表、`docs/TESTING.md` 实机前置、`docs/TRADE.md` 验收前置里的 loader / Fabric API 版本改为现行值（此前 BUILD.md 写的是 `0.92.6`，与 `gradle.properties` 的 `0.92.12` 已经不一致）。
+- **修复：`-Dbottlecap.terraintest=true` 形同虚设**。`TerrainSelfTest` 的开关读的是 `bottlecap.selftest`，而 README / `docs/BUILD.md` / `docs/TERRAIN.md` / `docs/TESTING.md` 四份文档写的都是 `bottlecap.terraintest`，照文档跑等于什么都没测（日志里一个字都不出）。改为以 `terraintest` 为准、旧名 `selftest` 仍兼容，日志前缀统一 `[terraintest]`。
+  实测：`textbook` / `moonlight_box` 均 `result=SUCCESS dropped=0`，容量阶梯 `0→9 / 8→9 / 16→18 / 63→63（不可扩）/ 64→63` 全部符合预期。
+- **`runServer` / `runClient` 改用 Java 17 启动**：低版本 loader 自带的 Mixin 0.8.5 读不了 JDK 25 的类文件版本，在 JDK 25 上启动直接 `ClassNotFoundException: java.lang.System`；`build.gradle` 给所有 `JavaExec` 任务挂了 Java 17 toolchain（构建本身仍需 JDK 25）。
 
 ### week2 文档拆分（2026-12-06）
 

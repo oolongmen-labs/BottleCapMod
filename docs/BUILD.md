@@ -4,13 +4,15 @@
 
 | 用途 | 版本 | 说明 |
 | --- | --- | --- |
-| Gradle / Loom 自身 | **JDK 25** | `loom_version=1.19-SNAPSHOT` 的快照依赖要求运行时 JVM ≥ 25 |
+| Gradle / Loom 自身 | **JDK 25** | `loom_version=1.19.7`（已钉版本）要求运行时 JVM ≥ 25 |
 | 产物字节码 | **Java 17** | `build.gradle` 里固定 `options.release = 17` |
 | Minecraft | 1.20.1 | `gradle.properties` 的 `minecraft_version` |
-| Fabric Loader（模组声明） | `>=0.20.1` | `fabric.mod.json` 的 `depends`，低于此版本 loader 直接拒载 |
-| Fabric API | `0.92.6+1.20.1` | |
+| Fabric Loader（模组声明） | `>=0.15.6` | `fabric.mod.json` 的 `depends`，低于此版本 loader 直接拒载；下界由 Fabric API 0.92.2 决定 |
+| Fabric API | `0.92.2+1.20.1` | 0.92.6 起要求 loader ≥ 0.16.10，与低版本下界冲突，故停在 0.92.2 |
 
-整合包里装本模组时，loader 必须统一到 0.20.1 或更高。低于它时症状是启动器报依赖不满足、模组不加载。
+整合包里装本模组时，loader 需 0.15.6 或更高。低于它时症状是启动器报依赖不满足、模组不加载。
+
+loader 下界原则：**尽可能支持低版本，确有需求才抬到高版本**（详见 README「版本兼容原则」）。
 
 ## 2. 常用命令
 
@@ -27,6 +29,9 @@ JAVA_HOME=/path/to/jdk25 ./gradlew build --offline --no-daemon
 ```
 
 `--offline` 只在本机依赖已缓存时可用；`runClient` 首次需要下载约 3600 个资源文件，离线必然失败。
+
+`runServer` / `runClient` 由 `build.gradle` 的 Java 17 toolchain 启动游戏进程（构建本身仍跑 JDK 25）：低版本 loader 自带的 Mixin 0.8.5 读不了 JDK 25 的类文件版本，直接在 JDK 25 上启动会 `ClassNotFoundException: java.lang.System`。
+本机没装 JDK 17 时 Gradle 会报 "No matching toolchain"，此时用 `-Dorg.gradle.java.installations.paths=<jdk17 目录>` 指定，或在 `~/.gradle/gradle.properties` 里配 `org.gradle.java.installations.paths`。
 
 ## 3. 自检
 
