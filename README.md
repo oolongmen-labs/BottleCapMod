@@ -105,6 +105,30 @@ SalePolicyService#registerSource(Identifier("bottlecapmod", "bottlecap-trade-whi
 对方的白名单是三处并集（内置数据 / 配置 / 模组 API），因此政府售货员会把这一档瓶盖当作可交易物资，
 货币、钱包、附魔物品仍然被对方硬性拒绝。
 
+光进白名单还不够：钢云改版后的政府柜台只认**物价表**（`data/steelcloud/prices.json`），
+表里没价的物品在补货阶段会被当成"无价"直接丢掉。瓶盖是模组物品，表里本来没有，
+所以这里还会反射调用 `PriceTableExtension#addItemPrice(Identifier, long)` 逐种补价
+（该方法注册的价不随数据文件重载清空）。**等级高于 8 的瓶盖连价都不补**，
+即使以后有人调高白名单上限，也不会被柜台自动上架。
+
+补的价是"政府卖价"，收购价由钢云按 90% 自动算。定价按**原料在政府物价表里的成本**推：
+
+| 等级 | 瓶盖 | 原料成本推算 | 政府卖价 | 收购价 |
+|---|---|---|---|---|
+| 0 | 塑料 | (3 黏液球 30 + 1 煤 24) / 2 塑料 / 8 枚 ≈ 3.4 | 4 | 3 |
+| 1 | 软木塞 | 木板 2 CHB / 6 枚 ≈ 0.33 | 1 | 不收 |
+| 2 | 金 | 金锭按同质量折价 ≈ 19.4 / 枚 | 20 | 18 |
+| 3 | 铝 | 5.81 g / 7 枚 ≈ 0.78 | 1 | 不收 |
+| 4 | 锡 | 15.70 g / 3 枚 ≈ 4.9 | 5 | 4 |
+| 5 | 锌 | 15.33 g / 3 枚 ≈ 4.8 | 5 | 4 |
+| 6 | 铜 | 铜锭 18 CHB / 2 枚 = 9 | 9 | 8 |
+| 7 | 银 | 22.56 g / 2 枚 ≈ 10.5 | 11 | 9 |
+| 8 | 树脂 | 2.47 g / 6 枚 ≈ 0.41 | 1 | 不收 |
+
+每个数字都卡在"**收购价不高于原料成本**"这条线上，拿锭压盖卖给政府不会凭空生钱；
+卖价也不低于成本，政府不会比玩家自己压更便宜地倾销（软木塞、铝、树脂这类成本不到 1 CHB 的按最低 1 收）。
+表里没有的材质（等级 9 以上）一律 0，即不进白名单、不补价、柜台上下都不出现。
+
 两边映射不同（隔壁 Yarn、本模组 mojmap），所以对接代码走**反射**，只依赖对方非 Minecraft 的类名与方法名，
 未安装时安静跳过、不影响单独使用。实现见 `com/oolongmen/bottlecapmod/compat/SteelCloudTradeCompat.java`。
 
@@ -114,7 +138,13 @@ SalePolicyService#registerSource(Identifier("bottlecapmod", "bottlecap-trade-whi
 
 ```json
 {
-  "government_trade": { "max_cap_level": 8 },
+  "government_trade": {
+    "max_cap_level": 8,
+    "prices": {
+      "plastic": 4, "cork": 1, "gold": 20, "aluminum": 1,
+      "tin": 5, "zinc": 5, "copper": 9, "silver": 11, "resin": 1
+    }
+  },
   "moonlight_box": {
     "default_capacity": 9,
     "capacity_step": 9,
@@ -131,6 +161,7 @@ SalePolicyService#registerSource(Identifier("bottlecapmod", "bottlecap-trade-whi
 ```
 
 - `government_trade.max_cap_level`：允许进入政府白名单的最高瓶盖等级（0 基，塑料 = 0）；
+- `government_trade.prices`：按材质名（`CapMaterial.key()`）写的政府卖价，0 = 不在政府柜台交易；只对等级在上限内的材质生效；
 - `moonlight_box.*`：盒子初始容量、每次扩容步长、容量上限、盒子相对瓶盖的可存等级跨度；
 - `bottle_cap_press.*`：每产出一枚的 tick 数、模具档位数、每枚掉档概率、前方摆放的侧移步长；
 - 战利品表里的盒子容量（初始 / 初始 + 步长）也跟着这两个数值走。
@@ -185,6 +216,12 @@ Gradle / Loom 自身需要 **JDK 25** 才能跑（`loom_version=1.19-SNAPSHOT` �
 - **修复：不拿宝盒时 E 打不开物品栏**。之前客户端 tick 里无条件先 `consumeClick()` 再判断手上有没有盒子，
   E 被吞掉后原版拿不到这次点击，物品栏永远打不开；改为先判断手持物，只有拿着月光宝盒才吃掉这次按键。
   服务端等效验证：空手执行 `/bottlecap box open` 应提示"手上没有月光宝盒"，手持宝盒执行才开界面。
+- **政府柜台定价**：钢云纪元改版后政府柜台只认物价表，白名单内的瓶盖缺价仍会被丢在补货阶段。
+  现改为对接 `PriceTableExtension#addItemPrice`，按原料成本给等级 ≤ 8 的 9 种瓶盖逐种补价
+  （塑料 4 / 软木塞 1 / 金 20 / 铝 1 / 锡 5 / 锌 5 / 铜 9 / 银 11 / 树脂 1，收购价由对方按 90% 算），
+  且收购价一律不高于原料成本，避免"压盖卖政府"套利；价格可在 `government_trade.prices` 覆盖。
+  服务端等效验证：`/steelcloud society price "bottlecapmod:copper_bottle_cap"` 应返回"卖价 9 / 收购价 8"，
+  高等级如 `steel_bottle_cap` 返回"不卖 / 不收"。
 
 存档兼容口径：测试版之间不保证兼容；发布正式版之后，所有新版本须兼容全部旧正式版。
 
