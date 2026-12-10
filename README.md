@@ -5,6 +5,8 @@ Minecraft **1.20.1** / Fabric。瓶盖是一种可弹射、可合成、可收藏
 
 本文件只做门面：一览、命令、配置入口和更新记录。细节按主题拆在 `docs/` 下。
 
+> 本文件为双语：上半为中文，English version below；更新记录只保留中文，放在文件最末尾。
+
 ## 内容一览
 
 | 主题 | 一句话 | 细节 |
@@ -135,7 +137,154 @@ Gradle / Loom 需 **JDK 25** 运行，产物是 **Java 17** 字节码；模组�
 
 MIT，见 `LICENSE`。可以自由使用、修改、分发，包括商用，保留版权与许可声明即可。
 
-## 更新记录
+---
+
+# Bottle Cap Mod (English)
+
+Minecraft **1.20.1** / Fabric. A bottle cap is a small thing you can flick, craft and collect, and the mod's "currency-grade" common material;
+the Moonlight Box stores caps, and terrain blocks hold textbooks, workbooks and pencil cases.
+
+This file is a shop window only: overview, commands, config entry points and changelog. Details are split by topic under `docs/`.
+
+> Chinese version above, English version here. The changelog is kept in Chinese only, at the end of this file.
+
+## Contents at a glance
+
+| Topic | One line | Details |
+| --- | --- | --- |
+| Bottle caps | 23 tiers, plastic 0 → netherite 22, each with its own durability / damage / bounce / mass | `docs/CAPS.md` |
+| Press | Insert a mould plus one unit of material to press out 2–8 caps; no GUI, right click and hoppers only | `docs/CAPS.md` 4 |
+| Flicking | Aiming at air charges a flick; hitting a block costs durability | `docs/CAPS.md` 2 |
+| Placing | Aiming at a block right-clicks a cap onto that floor cell | `docs/CAPS.md` 2 |
+| Moonlight Box | 23 tiers, starts at 9 slots, +9 per upgrade, cap 63, stores caps up to "own tier + 2" | `docs/BOX.md` |
+| Terrain blocks | Several parts (textbook / workbook / pencil case / moonlight box) stacked in one block, collision follows the click position | `docs/TERRAIN.md` |
+| Steelcloud compatibility | Registers a whitelist source with the government counter and prices every cap type; tiers ≤ 8 are tradable | `docs/TRADE.md` |
+
+## Documentation index
+
+| Doc | Purpose | When to read |
+| --- | --- | --- |
+| `README.md` | Overview, command reference, config sample, changelog | First time in the repo |
+| `docs/CAPS.md` | Material table (all values for the 23 tiers), place/flick boundary, press, source NBT | Changing values, adding materials, checking recipes |
+| `docs/BOX.md` | Moonlight Box capacity, UI, NBT, upgrade recipe | Changing box feel or storage |
+| `docs/TERRAIN.md` | Terrain parts, placement rules, anchors, rendering | Changing terrain placement or rendering |
+| `docs/TRADE.md` | Steelcloud Era whitelist/price-table integration, price table, acceptance commands | Touching compatibility code, adjusting prices |
+| `docs/BUILD.md` | Build environment, self-test switches, common pitfalls | Build failures, environment setup |
+| `docs/TESTING.md` | Checklist that needs a real client (with server-side equivalents) | Before merging to main, before a release |
+| `docs/STATUS.md` | Link status (product → service → consumer) + P0/P1/P2 live checklist + results table | Checking progress mid-development, picking what to test before merging |
+| `docs/VERSIONING.md` | Version rules, when to increment, release checklist | Bumping versions, releasing |
+| `docs/CHANGELOG_ARCHIVE.md` | Archive for changelog entries beyond 20 | Looking up archived history |
+
+**Maintenance rules**: one topic per doc, no ad-hoc "notes.md"; docs change in the same commit as the code; **every code or feature change needs a changelog entry** plus updates to the affected doc sections (config keys, compatibility rules, API notes). The status column in `docs/STATUS.md` carries the same weight as the changelog and must move with it.
+
+- **The changelog is fixed at the end of the document** (currently after "Licence"), never in the middle; newest entry first, ordered by week/date descending.
+- Keep only the **latest 20 entries**; older ones move to `docs/CHANGELOG_ARCHIVE.md` (split by year). Seven entries today, the archive slot exists, nothing archived yet.
+
+## Command reference
+
+Root command `/bottlecap`, two branches. Every command validates the held item first and errors clearly on an empty hand.
+
+| Command | Equivalent action |
+| --- | --- |
+| `/bottlecap box open` | Press E while holding a Moonlight Box |
+| `/bottlecap box dump` | Show what is inside the box UI |
+| `/bottlecap box put <n>` | Shift-click caps in the inventory |
+| `/bottlecap box take <slot> [n]` | Drag caps out of a slot |
+| `/bottlecap box moveall` | Shift-click to empty the box |
+| `/bottlecap cap info` | Show the held cap's material key, tier, durability, tags, `SourceMod` and display name |
+
+Server-side self-tests (no client, the server shuts itself down when done):
+
+```bash
+JAVA_TOOL_OPTIONS="-Dbottlecap.boxtest=true"     ./gradlew runServer
+JAVA_TOOL_OPTIONS="-Dbottlecap.captest=true"     ./gradlew runServer
+JAVA_TOOL_OPTIONS="-Dbottlecap.terraintest=true" ./gradlew runServer
+```
+
+Each check is described in the last section of its doc.
+
+## Configuration
+
+The template is generated at `config/bottlecapmod.json` on first start; restart to apply, out-of-range values are clamped.
+
+```json
+{
+  "government_trade": {
+    "max_cap_level": 8,
+    "prices": {
+      "plastic": 4, "cork": 1, "gold": 20, "aluminum": 1,
+      "tin": 5, "zinc": 5, "copper": 9, "silver": 11, "resin": 1
+    }
+  },
+  "moonlight_box": {
+    "default_capacity": 9,
+    "capacity_step": 9,
+    "max_capacity": 63,
+    "store_head_room": 2
+  },
+  "bottle_cap_press": {
+    "craft_ticks": 20,
+    "mold_tiers": 3,
+    "mold_wear_chance": 0.125,
+    "output_offset_step": 0.3
+  }
+}
+```
+
+- `government_trade.*`: whitelist tier ceiling and government sell prices (0 = no trade), see `docs/TRADE.md`;
+- `moonlight_box.*`: box capacity and the tier headroom it can store, see `docs/BOX.md`;
+- `bottle_cap_press.*`: ticks per cap, mould tiers, mould downgrade chance, placement step without a container, see `docs/CAPS.md` 4;
+- `config_version` increments with structural changes; old configs get missing sections added on startup.
+
+**Deliberately hard-coded**: `CapMaterial` durability / damage / bounce retention / bounce count (combat balance), `massGrams` / `capsPerUnit` (recipe conversion),
+part sizes in `TerrainType` (geometry), and diameter / height / tilt in `BottleCapEntityRenderer` (art). These stay out of config so a modpack cannot break collision or feel.
+
+## Mod API
+
+`com.oolongmen.bottlecapmod.api.BottleCapApi`:
+
+```java
+boolean isBottleCap(ItemStack stack);     // is this one of our caps
+int levelOf(ItemStack stack);             // tier (0-based), -1 for non-caps
+int maxGovernmentTradeLevel();            // configured government trade ceiling
+boolean isGovernmentTradeable(ItemStack); // is a cap && tier <= ceiling
+```
+
+Other mods should call `BottleCapApi.isGovernmentTradeable(stack)` so compatibility checks share one rule set.
+
+## Version compatibility policy
+
+**Fabric Loader should support as low a version as possible**: the lower bound defaults to the lowest loader that runs on 1.20.1, so old modpacks need not upgrade the whole loader for this mod; **a higher version is allowed when there is a real need** (e.g. a change requires a newer loader or Fabric API), and only then are `loader_version` and the `fabric.mod.json` `depends` raised together, with a changelog line naming the requirement.
+
+The current lower bound is **`fabricloader >= 0.16.10`**: aligned with Steelcloud Era and CaihongCity, so one loader version installs all three mods.
+Fabric API stays at `0.92.2+1.20.1` (it only needs loader ≥ 0.15.6; the mod no longer relies on it to keep the bound low); pushing the loader down to 0.15.x again would only split the install requirements of the three repos.
+
+## Build
+
+```bash
+./gradlew build        # output build/libs/bottlecapmod-1.0.0.jar
+./gradlew runServer
+```
+
+Gradle / Loom need **JDK 25** to run; the output is **Java 17** bytecode; the mod declares `fabricloader >= 0.16.10`.
+Offline builds, lock files and `runClient` asset downloads are covered in `docs/BUILD.md`.
+
+## Branch policy
+
+- Every change is **committed and pushed straight to `main`**; no `feat/weekN` branches, no PRs;
+- historical week branches (`feat/week1`, `feat/week2`) are kept as archives and get no further commits.
+
+## Licence
+
+MIT, see `LICENSE`. Free to use, modify and redistribute, including commercially, as long as the copyright and licence notice are kept.
+
+---
+
+## 更新记录（仅中文）
+
+### 2026-12-11 README 双语
+
+- README 改为中英双语：中文全文在前，英文全文在后；更新记录只保留中文，放在文件最末尾。
 
 ### 2026-12-10（链路状态文档 docs/STATUS.md）
 
