@@ -65,11 +65,13 @@
 JAVA_TOOL_OPTIONS="-Dbottlecap.terraintest=true" ./gradlew runServer
 ```
 
-自检用假玩家在同一格依次放置课本、练习册、笔袋、月光宝盒，逐项检查：
+自检用假玩家直接调 `TerrainPlacer#place`，放课本与月光宝盒，日志逐行打印：
 
-- 零件写入后 `Parts` 数量与类型正确；
-- 越界/相撞时返回拒绝且不写数据；
-- 月光宝盒零件带 `box-exists` 锚点，坐标在盒顶中心；
-- 拆方块后零件与盒内瓶盖原样掉回。
+- 本次放置的 `result=SUCCESS/FAIL`、落块状态、掉落的物品数；
+- 写入的 `Parts` 明细（类型、格内局部坐标、尺寸、`yaw`、`data`）；
+- 容量对齐边界：`raw=8→9`、`raw=16→18`、`raw=64→63`；
+- 结束时打印「关闭服务器」（加 `-Dbottlecap.selftest.keepalive=true` 可保留）。
+
+它**只打印记录，不做断言**，与 `[boxtest]` 的 PASS/FAIL 不同；合并分支、拒绝分支、`box-exists` 锚点与拆方块目前没有覆盖，见 `STATUS.md` 第 5 节。
 
 渲染可见性、碰撞箱手感不在自检范围内。

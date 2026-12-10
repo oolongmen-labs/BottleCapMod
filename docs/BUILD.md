@@ -43,7 +43,7 @@ JAVA_TOOL_OPTIONS="-Dbottlecap.captest=true"     ./gradlew runServer
 JAVA_TOOL_OPTIONS="-Dbottlecap.terraintest=true" ./gradlew runServer
 ```
 
-日志前缀分别是 `[boxtest]` / `[captest]` / `[terraintest]`，逐项 `PASS`/`FAIL`，最后一行为失败计数。
+日志前缀分别是 `[boxtest]` / `[captest]` / `[terraintest]`。前两者逐项 `PASS`/`FAIL` 并以失败计数收尾；地形自检只打印 `result=SUCCESS/FAIL`、`Parts` 明细与容量对齐结果，**不做断言**。
 
 ## 4. 常见坑
 
