@@ -1,11 +1,12 @@
-# Builds the project on every pull request, so a broken commit cannot be merged.
-# Pushes to side branches are intentionally NOT built: work-in-progress commits
-# would produce red runs (and failure mails) long before the code is ready to review.
-# Need a jar from a branch? Run this workflow manually from the Actions tab.
+# 触发：推送到 main + 手动。
+# 维护者直接提交 main（或把 feat 分支合进来），不走 PR，所以 pull request 触发已移除。
+# 只在 main 上自动跑，分支中间提交的失败不会刷成串的失败邮件。
+# Need a jar from another branch? Run this workflow manually from the Actions tab.
 
 name: build
 on:
-  pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
