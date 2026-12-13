@@ -57,8 +57,9 @@
 | 服务端校验与实体生成 | 🟠 部分 | 校验逻辑在 `BottleCapThrowPayload#handle`；没有等效命令，只能实机或日志观察 |
 | 命中伤害 + 扣 1 耐久 | 🟡 待实机 | `BottleCapEntity` 命中分支 |
 | 撞方块反弹（`bounceKeep` / `maxBounces`） | 🟡 待实机 | 速度反射与次数上限 |
-| 飞行 35° 自转倾角 / 视角 roll | 🟡 待实机 | `GameRendererTiltMixin` + 实体渲染 |
+| 飞行 35° 自转倾角 / 视角 roll | 🟡 待实机 | `GameRendererTiltMixin` + 实体渲染；瓶盖已改成长方体 0.25×0.25×0.125，比例与棱边要实机看 |
 | 已放置的瓶盖可被弹 | 🟡 待实机 | 点击高度（`hitY`）决定起飞高度 |
+| 飞行中撞实体判定 | 🟠 部分 | 包围盒缩到 `0.25×0.125` 后仍用 `inflate(0.15)`，命中窗口没调；需实机确认会不会太难点中 |
 
 ### 3. 放置链路
 
@@ -136,7 +137,7 @@
 | `./gradlew build` 产出 jar | ✅ 已实现 | `build/libs/bottlecapmod-1.0.0.jar` |
 | 盒自检 `-Dbottlecap.boxtest=true` | ✅ 已实现 | 2026-12-10：失败 0 项 |
 | 材质自检 `-Dbottlecap.captest=true` | ✅ 已实现 | 2026-12-10：失败 0 项 |
-| 地形自检 `-Dbottlecap.terraintest=true` | ✅ 已实现 | 2026-12-10：textbook / moonlight_box 均 SUCCESS，容量对齐日志正常；旧名 `selftest` 仍兼容 |
+| 地形自检 `-Dbottlecap.terraintest=true` | ✅ 已实现 | 2026-12-14 复跑：textbook / moonlight_box 均 SUCCESS，容量对齐日志正常；旧名 `selftest` 仍兼容 |
 | 自检跑完自动关服 | ✅ 已实现 | `SelfTestExit`，`keepalive=true` 可保留 |
 | `fabricloader >= 0.16.10` 声明 | ✅ 已实现 | `fabric.mod.json`，与钢云 / 彩虹市统一口径；低于该版本会拒载 |
 | 整合包实际 loader | 🟡 待实机 | 要用真实整合包（loader 0.16.10+）启动一次确认不被拒 |
@@ -163,6 +164,7 @@
 - [ ] 弹已放置的瓶盖：点得越靠下沿起飞越高
 - [ ] 撞击后方块：按材质反弹 1～3 次、扣 1 耐久
 - [ ] 视角 roll 与瓶盖 35° 自转倾角
+- [ ] 缩小后的长方体（0.25×0.25×0.125）比例看着正常，飞行中能看出棱边不是圆盘
 
 **兼容**
 - [ ] 装了钢云的真实整合包能启动（loader ≥ 0.16.10，模组不被拒载）
@@ -180,6 +182,7 @@
 - [ ] 地形碰撞：点击不同零件高度，交互命中对应零件
 - [ ] 政府柜台：买一枚瓶盖（铜，单价 9）、卖回一枚（收购价 8）
 - [ ] 政府柜台：多轮补货后收购区偶尔出现瓶盖
+- [ ] 弹射命中活体：小瓶盖飞行中打生物/玩家是否仍然打得到（包围盒 0.25×0.125）
 
 ### P2 顺手看
 
