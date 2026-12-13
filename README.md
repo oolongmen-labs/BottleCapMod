@@ -110,6 +110,8 @@ Fabric API 仍是 `0.92.2+1.20.1`（它自己只要求 loader ≥ 0.15.6，本�
 Gradle / Loom 需 **JDK 25** 运行，产物是 **Java 17** 字节码；模组声明 `fabricloader >= 0.16.10`。
 离线构建、锁文件、`runClient` 资源下载等坑见 `docs/BUILD.md`。
 
+**`build/libs/bottlecapmod-1.0.0.jar` 直接入库**：`.gitignore` 只忽略编译中间件与 `*-sources.jar`，`build/libs/*.jar` 会被跟踪，改完代码构建一次并提交，GitHub 上随时能下到最新 jar。
+
 ## 开发分支约定
 
 - 所有改动**直接提交并推送到 `main`**，不新建 `feat/weekN` 分支、不开 PR；
@@ -120,6 +122,11 @@ Gradle / Loom 需 **JDK 25** 运行，产物是 **Java 17** 字节码；模组�
 MIT，见 `LICENSE`。可以自由使用、修改、分发，包括商用，保留版权与许可声明即可。
 
 ## 更新记录
+
+### 仓库：构建产物入库（2026-12-13）
+
+- `.gitignore` 从「整体忽略 `build/`」改为只放行 `build/libs/*.jar`，`*-sources.jar` 与编译中间件仍不入库；首次提交 `bottlecapmod-1.0.0.jar`（226 KB）。
+- 顺带确认本仓库的 `gradlew` 在 Linux 上缺执行位，已补 `+x`，clone 后可直接 `./gradlew build`。
 
 ### 2026-12-12（命令参考 docs/COMMANDS.md）
 
