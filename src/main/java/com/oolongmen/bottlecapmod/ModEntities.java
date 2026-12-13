@@ -17,7 +17,7 @@ public final class ModEntities {
             BottleCapMod.id("bottle_cap"),
             EntityType.Builder
                     .<BottleCapEntity>of((type, level) -> new BottleCapEntity(type, level), MobCategory.MISC)
-                    .sized(0.375F, 0.375F)
+                    .sized(0.25F, 0.125F)
                     .clientTrackingRange(6)
                     .build("bottle_cap")
     );
