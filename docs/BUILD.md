@@ -46,6 +46,16 @@ JAVA_TOOL_OPTIONS="-Dbottlecap.phystest=true"     ./gradlew runServer
 
 日志前缀分别是 `[boxtest]` / `[captest]` / `[terraintest]` / `[phystest]`。`phystest` 在 y=100 石台上跑 5 个力度/点击高度/俯仰角组合，打印 `maxRise`、`settleTick`、`floating`，用来验证重力与阻力真的每 tick 写回速度。前两者逐项 `PASS`/`FAIL` 并以失败计数收尾；地形自检只打印 `result=SUCCESS/FAIL`、`Parts` 明细与容量对齐结果，**不做断言**。
 
+## 3.1 语言自检（客户端日志）
+
+`runClient` / 正式客户端启动后日志里会出现 `[langcheck]` 行：先是 `active language = <语言代码>`，
+然后逐个打印抽查键在当前语言下真正渲染出的字符串，最后是从 jar 里数出来的 `zh_cn` / `en_us` 键数。
+判断规则：
+
+- 名字显示英文但 `active language = en_us` → 客户端语言就是英文，去「选项 → 语言」换成简体中文；
+- `active language = zh_cn` 却渲染成原始键名 → 该键没进语言表；
+- `packaged lang keys: zh_cn=-1` → lang 没打进 jar。
+
 ## 4. 常见坑
 
 | 现象 | 原因 | 处理 |

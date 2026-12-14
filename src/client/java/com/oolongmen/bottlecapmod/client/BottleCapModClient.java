@@ -19,6 +19,7 @@ public class BottleCapModClient implements ClientModInitializer {
 		MenuScreens.register(ModMenus.MOONLIGHT_BOX, MoonlightBoxScreen::new);
 		MoonlightBoxClientKeys.register();
 		BottleCapClientCharge.register();
+		LangCheck.register();
 
 		// 手里拿着瓶盖右键方块 = 这一次点击是"放置"，不能被蓄力计时器同时当成"弹射"。
 		// 事件只在客户端注册，服务端行为不变；返回 PASS 表示不干预原版流程。

@@ -126,8 +126,9 @@
 | 环节 | 状态 | 说明 / 证据 |
 |---|---|---|
 | 物品模型 / 方块状态齐全 | ✅ 已实现 | 静态比对：52 物品模型、23 材质名、压制等级 1/2/3、4 种地形名全齐 |
-| 中英语言键对齐 | ✅ 已实现 | 中英各 99 键，键集合差集为空 |
-| `terrain_block` 的语言键 | 🟠 部分 | 技术方块、无物品，按决定**不补**；F3 会露原始 id |
+| 中英语言键对齐 | ✅ 已实现 | 中英各 113 键，键集合差集为空 |
+| `terrain_block` 的语言键 | ✅ 已实现 | 2026-12-14 补 `block.bottlecapmod.terrain_block`（场地地形 / Field Terrain Block），旧「不补」约定已撤 |
+| 真实客户端语言表加载 | ✅ 已实现 | 2026-12-14 无头客户端实测（`[langcheck]`）：`active language = zh_cn` 时 `copper_bottle_cap → 铜瓶盖`、`moonlight_box_copper → 铜月光宝盒`、`entity.bottlecapmod.bottle_cap → 瓶盖`、`terrain_block → 场地地形`、`command.no_box → 手上没有月光宝盒`；切 `en_us` 则全部英文 |
 | 59 张瓶盖贴图 | 🟡 待实机 | 生成器 `tools/gen_textures.py`，观感要人看 |
 | 128×128 模组图标 | 🟡 待实机 | `tools/gen_icon.py` |
 
