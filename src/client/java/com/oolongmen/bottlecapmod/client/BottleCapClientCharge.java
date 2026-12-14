@@ -103,8 +103,7 @@ public final class BottleCapClientCharge {
 
     private static void begin(Minecraft client) {
         if (client.hitResult instanceof EntityHitResult entityHit
-                && entityHit.getEntity() instanceof BottleCapEntity cap
-                && cap.isPlaced()) {
+                && entityHit.getEntity() instanceof BottleCapEntity cap) {
             mode = Mode.ENTITY;
             targetId = cap.getId();
             hitY = relativeY(entityHit, cap);
@@ -157,8 +156,7 @@ public final class BottleCapClientCharge {
         if (mode == Mode.ENTITY) {
             if (targetId != -1
                     && client.level != null
-                    && client.level.getEntity(targetId) instanceof BottleCapEntity cap
-                    && cap.isPlaced()) {
+                    && client.level.getEntity(targetId) instanceof BottleCapEntity cap) {
                 ClientPlayNetworking.send(new BottleCapThrowPayload(
                         targetId, power, hitY, dirX, dirZ, tilt));
             }

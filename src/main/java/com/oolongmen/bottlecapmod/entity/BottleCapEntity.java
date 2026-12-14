@@ -182,6 +182,11 @@ public class BottleCapEntity extends Entity {
             tag.put("Stack", stack.save(new CompoundTag()));
         }
         tag.putByte("State", state());
+        // 飞行中保存动量：服务端重启 / 退出重进后瓶盖继续按原速度和方向飞。
+        Vec3 motion = getDeltaMovement();
+        tag.putDouble("MotionX", motion.x);
+        tag.putDouble("MotionY", motion.y);
+        tag.putDouble("MotionZ", motion.z);
         tag.putBoolean("WeaponThrow", isWeaponThrow());
         tag.putFloat("Tilt", tilt());
         tag.putInt("Bounces", this.bounceCount);
@@ -197,6 +202,9 @@ public class BottleCapEntity extends Entity {
             setStack(ItemStack.of(tag.getCompound("Stack")));
         }
         setState(tag.getByte("State"));
+        if (isFlying() && tag.contains("MotionX")) {
+            setDeltaMovement(tag.getDouble("MotionX"), tag.getDouble("MotionY"), tag.getDouble("MotionZ"));
+        }
         this.entityData.set(DATA_WEAPON, tag.getBoolean("WeaponThrow"));
         setTilt(tag.getFloat("Tilt"));
         this.bounceCount = tag.getInt("Bounces");
@@ -264,7 +272,7 @@ public class BottleCapEntity extends Entity {
             settle();
             return;
         }
-        handleEntityHits(motion);
+        handleEntityHits(from, to, motion);
     }
 
     /** 方块反弹：沿命中面的法线反射，反弹次数用完或速度过低就落地。 */
@@ -319,18 +327,41 @@ public class BottleCapEntity extends Entity {
         setDeltaMovement(reflected);
     }
 
-    /** 与实体的碰撞。一个 tick 只处理最近的一个。 */
-    private void handleEntityHits(Vec3 motion) {
-        AABB box = getBoundingBox().inflate(0.15D);
-        List<Entity> targets = level().getEntities(this, box,
+    /**
+     * 与实体的碰撞：按「本 tick 的位移线段」扫掠，而不是只看移动之后的落点。
+     *
+     * <p>瓶盖一 tick 能走 1 格以上，只检查落点会直接穿过去（尤其是打迎面飞来的瓶盖或小体型的怪）；
+     * 而且在 z 轴上越过目标后，中心连线会指向身后，法线判定误以为「已在远离」而不处理。
+     * 这里取所有候选实体中沿运动方向最先命中的那个。
+     */
+    private void handleEntityHits(Vec3 from, Vec3 to, Vec3 motion) {
+        Vec3 delta = to.subtract(from);
+        AABB sweep = getBoundingBox().expandTowards(delta.x, delta.y, delta.z).inflate(0.15D);
+        List<Entity> targets = level().getEntities(this, sweep,
                 e -> e.isAlive() && !e.isSpectator() && e != this);
+
+        Entity best = null;
+        Vec3 hitPoint = null;
+        double bestDist = Double.MAX_VALUE;
         for (Entity target : targets) {
-            if (!box.intersects(target.getBoundingBox())) {
+            java.util.Optional<Vec3> hit = target.getBoundingBox().inflate(0.05D).clip(from, to);
+            if (hit.isEmpty()) {
                 continue;
             }
-            onEntityHit(target, motion);
+            double dist = hit.get().distanceToSqr(from);
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = target;
+                hitPoint = hit.get();
+            }
+        }
+        if (best == null || hitPoint == null) {
             return;
         }
+        // 退回到命中点稍前一点，避免下一次 tick 从实体内部开始
+        Vec3 back = motion.lengthSqr() > 1.0E-9D ? motion.normalize().scale(0.02D) : Vec3.ZERO;
+        setPos(hitPoint.subtract(back));
+        onEntityHit(best, motion);
     }
 
     /**
@@ -381,7 +412,7 @@ public class BottleCapEntity extends Entity {
             }
         } else if (!level().isClientSide && canDamage(target)) {
             target.hurt(level().damageSources().thrown(this, ownerEntity()),
-                    material().damage());
+                    impactDamage(motion));
             target.push(normal.x * 0.4D, 0.1D, normal.z * 0.4D);
             level().playSound(null, getX(), getY(), getZ(),
                     SoundEvents.SHIELD_BLOCK, SoundSource.NEUTRAL, 0.6F, 1.0F);
@@ -402,6 +433,19 @@ public class BottleCapEntity extends Entity {
         } else {
             setDeltaMovement(reflected);
         }
+    }
+
+    /**
+     * 命中伤害 = 该材质的基准伤害 × 速度系数。
+     *
+     * <p>速度系数取当前速度与「普通蓄力最高速」的比：低于 35% 按 35% 算（慢速蹭一下也有最低伤害），
+     * 高于 115% 按 115% 封顶（剑弹射的极速不至于一刀翻倍）。
+     * 静止（已落地）的瓶盖根本不走这条路径，所以不会造成伤害。
+     */
+    private float impactDamage(Vec3 motion) {
+        double speed = motion.length();
+        double factor = Math.max(0.35D, Math.min(1.15D, speed / NORMAL_MAX_SPEED));
+        return (float) (material().damage() * factor);
     }
 
     /** 剑弹射才造成伤害，并且不打弹射者本人、不打其它瓶盖、不打创造玩家。 */
@@ -458,9 +502,7 @@ public class BottleCapEntity extends Entity {
     /** 按住右键蓄力、松手弹射由自定义包执行，这里只吃掉右键，避免顺带触发周围方块。 */
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
-        if (isFlying()) {
-            return InteractionResult.PASS;
-        }
+        // 放置态与飞行态都吃掉右键：飞行中的瓶盖也能被再次弹射（甚至可以在空中打飞它）。
         return InteractionResult.SUCCESS;
     }
 
@@ -473,13 +515,23 @@ public class BottleCapEntity extends Entity {
      * 再乘上方块倍率（空气 0.1、粘液块 2……）。
      */
     private double horizontalKeep() {
-        double targetDistance = Math.max(0.5D, BottleCapConfig.throwFullChargeDistance());
+        double targetDistance = Math.max(0.5D,
+                BottleCapConfig.throwFullChargeDistance() * materialDistanceScale());
         // 起跳后先有几 tick 处于空中（摩擦按空气算，几乎不减速），这段白送的位移
         // 让"纯滑行距离"只需要覆盖总目标的 57.5%。系数由 phystest 实测反解：
         // 目标 5 格时草方块实测正好 5 格。
         double base = NORMAL_MAX_SPEED / (targetDistance * SLIDE_SHARE);
         double multiplier = CapFriction.under(level(), getBoundingBox());
         return Math.max(0.05D, Math.min(0.995D, 1.0D - base * multiplier));
+    }
+
+    /**
+     * 等级越高飞得越短：每级扣 3%，高等级重盖滑行段明显更短。
+     * 等级 0 = 1.0（满蓄力 5 格），等级 22 ≈ 0.34（约 1.7 格），下限 0.25。
+     */
+    private double materialDistanceScale() {
+        int level = com.oolongmen.bottlecapmod.item.MoonlightBoxTier.indexOf(material());
+        return Math.max(0.25D, 1.0D - BottleCapConfig.throwDistanceLossPerLevel() * Math.max(0, level));
     }
 
     /**

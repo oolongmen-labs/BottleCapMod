@@ -71,7 +71,8 @@ public record BottleCapThrowPayload(int entityId, float power, float hitY,
         if (player == null) {
             return;
         }
-        if (!(level.getEntity(payload.entityId()) instanceof BottleCapEntity cap) || !cap.isPlaced()) {
+        // 放置态与飞行态都能弹：飞行中的瓶盖可以被再次击飞（包括迎面飞来的那种）。
+        if (!(level.getEntity(payload.entityId()) instanceof BottleCapEntity cap)) {
             return;
         }
         if (cap.position().distanceToSqr(player.position()) > 36.0D) {

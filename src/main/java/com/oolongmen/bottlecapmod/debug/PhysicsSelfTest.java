@@ -9,9 +9,12 @@ import com.oolongmen.bottlecapmod.entity.BottleCapEntity;
 import com.oolongmen.bottlecapmod.item.CapMaterial;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -72,6 +75,107 @@ public final class PhysicsSelfTest {
         probe(world, fake, "ice-full-middle", Blocks.ICE, 1.0F, 0.5F, true);
         probe(world, fake, "slime-full-middle", Blocks.SLIME_BLOCK, 1.0F, 0.5F, true);
         probe(world, fake, "air-full-middle", null, 1.0F, 0.5F, false);
+
+        // 等级越高飞得越短
+        probeMaterial(world, fake, "cap-plastic", CapMaterial.PLASTIC);
+        probeMaterial(world, fake, "cap-copper", CapMaterial.COPPER);
+        probeMaterial(world, fake, "cap-gold", CapMaterial.GOLD);
+
+        extraChecks(world, fake);
+    }
+
+    /** 同一场景换材质，验证「等级越高距离越短」。 */
+    private static void probeMaterial(ServerLevel world, ServerPlayer fake, String label, CapMaterial material) {
+        clearPlatform(world, Blocks.GRASS_BLOCK);
+        BottleCapEntity cap = new BottleCapEntity(ModEntities.BOTTLE_CAP, world);
+        cap.setStack(new ItemStack(ModItems.cap(material)));
+        cap.setPos(0.5D, 100.0D, 0.5D);
+        cap.setOwner(fake.getUUID());
+        double startZ = cap.getZ();
+        cap.launchFromClick(fake, 1.0F, false, 0.5F, 0.0F, 1.0F, 0.0F);
+        for (int i = 0; i < 400; i++) {
+            cap.tick();
+            if (!cap.isFlying() || cap.isRemoved() || cap.getZ() > PLATFORM) {
+                break;
+            }
+        }
+        BottleCapMod.LOGGER.info("[phystest] {} -> distance={} state={}",
+                label, String.format("%.3f", cap.getZ() - startZ), cap.isFlying() ? "FLYING" : "PLACED");
+        cap.discard();
+    }
+
+    /**
+     * 三条不依赖客户端的验证：
+     * 动量存档往返（= 重启后续飞）、飞行中再次弹射、剑弹射的伤害与速度/材质相关。
+     */
+    private static void extraChecks(ServerLevel world, ServerPlayer fake) {
+        // A. 存档往返：写完 NBT 再读回来，动量与状态必须一致
+        BottleCapEntity a = new BottleCapEntity(ModEntities.BOTTLE_CAP, world);
+        a.setStack(new ItemStack(ModItems.cap(CapMaterial.PLASTIC)));
+        a.setPos(1.5D, 100.0D, 1.5D);
+        a.launchFromClick(fake, 1.0F, true, 0.0F, 0.0F, 1.0F, 0.0F);
+        CompoundTag tag = new CompoundTag();
+        a.saveWithoutId(tag);
+        BottleCapEntity b = new BottleCapEntity(ModEntities.BOTTLE_CAP, world);
+        b.load(tag);
+        double diff = b.getDeltaMovement().distanceTo(a.getDeltaMovement());
+        BottleCapMod.LOGGER.info("[phystest] motion-roundtrip flying={} dMotion={} speed={} -> {}",
+                b.isFlying(), String.format("%.5f", diff),
+                String.format("%.3f", b.getDeltaMovement().length()),
+                (b.isFlying() && diff < 1.0E-6D) ? "OK" : "FAIL");
+
+        // B. 飞行中再次弹射：反向再弹一次，状态必须仍是 FLYING 且方向真的反过来
+        for (int i = 0; i < 3; i++) {
+            a.tick();
+        }
+        a.launchFromClick(fake, 1.0F, false, 0.5F, 0.0F, -1.0F, 0.0F);
+        BottleCapMod.LOGGER.info("[phystest] relaunch flying={} vz={} -> {}",
+                a.isFlying(), String.format("%.3f", a.getDeltaMovement().z),
+                (a.isFlying() && a.getDeltaMovement().z < -0.3D) ? "OK" : "FAIL");
+        a.discard();
+
+        // C. 伤害：剑弹射打出伤害，空手弹射为 0
+        damageProbe(world, fake, "weapon-hit", true);
+        damageProbe(world, fake, "barehit", false);
+    }
+
+    private static void damageProbe(ServerLevel world, ServerPlayer fake, String label, boolean weapon) {
+        clearPlatform(world, Blocks.GRASS_BLOCK);
+        Zombie zombie = EntityType.ZOMBIE.create(world);
+        if (zombie == null) {
+            return;
+        }
+        zombie.setPos(0.5D, 100.0D, 4.5D);
+        zombie.setNoAi(true);
+        world.addFreshEntity(zombie);
+        float before = zombie.getHealth();
+
+        BottleCapEntity cap = new BottleCapEntity(ModEntities.BOTTLE_CAP, world);
+        cap.setStack(new ItemStack(ModItems.cap(CapMaterial.COPPER)));
+        cap.setPos(0.5D, 100.0D, 0.5D);
+        cap.setOwner(fake.getUUID());
+        world.addFreshEntity(cap);
+        cap.launchFromClick(fake, 1.0F, weapon, 0.5F, 0.0F, 1.0F, 0.0F);
+        for (int i = 0; i < 60; i++) {
+            if (!cap.isFlying()) {
+                break;
+            }
+            cap.tick();
+        }
+        float dealt = before - zombie.getHealth();
+        BottleCapMod.LOGGER.info("[phystest] {} weapon={} -> damage={} state={}",
+                label, weapon, String.format("%.2f", dealt), cap.isFlying() ? "FLYING" : "PLACED");
+        cap.discard();
+        zombie.discard();
+    }
+
+    private static void clearPlatform(ServerLevel world, Block floor) {
+        for (int i = 0; i <= PLATFORM; i++) {
+            for (int y = 98; y <= 110; y++) {
+                world.setBlockAndUpdate(new BlockPos(0, y, i), Blocks.AIR.defaultBlockState());
+            }
+            world.setBlockAndUpdate(new BlockPos(0, 99, i), floor.defaultBlockState());
+        }
     }
 
     private static void probe(ServerLevel world, ServerPlayer fake,

@@ -44,7 +44,7 @@ JAVA_TOOL_OPTIONS="-Dbottlecap.terraintest=true" ./gradlew runServer
 JAVA_TOOL_OPTIONS="-Dbottlecap.phystest=true"     ./gradlew runServer
 ```
 
-日志前缀分别是 `[boxtest]` / `[captest]` / `[terraintest]` / `[phystest]`。`phystest` 在一条 60 格地台上跑「地面材质 × 点击高度」组合（草方块 / 冰 / 粘液块 / 空中，中点与下沿），打印水平位移 `distance`、`maxRise`、`settleTick`：满蓄力草方块应约 5 格、点下沿顶点约 1.5 格。前两者逐项 `PASS`/`FAIL` 并以失败计数收尾；地形自检只打印 `result=SUCCESS/FAIL`、`Parts` 明细与容量对齐结果，**不做断言**。
+日志前缀分别是 `[boxtest]` / `[captest]` / `[terraintest]` / `[phystest]`。`phystest` 在一条 60 格地台上跑「地面材质 × 点击高度」组合（草方块 / 冰 / 粘液块 / 空中，中点与下沿），打印水平位移 `distance`、`maxRise`、`settleTick`：满蓄力草方块应约 5 格、点下沿顶点约 1.5 格。同一开关还会跑三组非物理检查：`cap-plastic/cap-copper/cap-gold`（等级越高距离越短）、`motion-roundtrip`（NBT 往返后速度差必须为 0）、`relaunch`（飞行中反向再弹仍 FLYING）、`weapon-hit` / `barehit`（剑弹射铜盖约 0.71、空手 0.00）。前两者逐项 `PASS`/`FAIL` 并以失败计数收尾；地形自检只打印 `result=SUCCESS/FAIL`、`Parts` 明细与容量对齐结果，**不做断言**。
 
 ## 3.1 语言自检（客户端日志）
 

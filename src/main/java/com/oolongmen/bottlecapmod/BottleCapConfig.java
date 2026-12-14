@@ -61,7 +61,7 @@ public final class BottleCapConfig {
     private static final Map<String, Integer> tradePrices = new LinkedHashMap<>(DEFAULT_TRADE_PRICES);
 
     /** 配置结构版本；旧版本文件加载时会自动把月光宝盒容量迁移到 9 / +9 / 63，并补上售价表。 */
-    private static final int CONFIG_VERSION = 4;
+    private static final int CONFIG_VERSION = 5;
 
     /** 新建月光宝盒的初始容量。 */
     private static int boxDefaultCapacity = 9;
@@ -83,6 +83,8 @@ public final class BottleCapConfig {
 
     /** 满蓄力、正常方块上的水平滑行距离（格）。阻尼系数由它反解，改这个数就能整体调手感。 */
     private static double throwFullChargeDistance = 5.0D;
+    /** 每高一级，满蓄力滑行距离减少的比例（等级 0 = 不减）。 */
+    private static double throwDistanceLossPerLevel = 0.03D;
 
     private static double frictionDefault = 1.0D;
     private static double frictionAir = 0.1D;
@@ -158,6 +160,7 @@ public final class BottleCapConfig {
             JsonObject throwSection = object(root, "throw");
             if (throwSection != null) {
                 throwFullChargeDistance = doubleOf(throwSection, "full_charge_distance", throwFullChargeDistance);
+                throwDistanceLossPerLevel = doubleOf(throwSection, "distance_loss_per_level", throwDistanceLossPerLevel);
             }
             JsonObject box = object(root, "moonlight_box");
             if (box != null) {
@@ -202,6 +205,7 @@ public final class BottleCapConfig {
         pressMoldWearChance = Math.max(0.0D, Math.min(1.0D, pressMoldWearChance));
         pressOffsetStep = Math.max(0.05D, Math.min(1.0D, pressOffsetStep));
         throwFullChargeDistance = Math.max(0.5D, Math.min(64.0D, throwFullChargeDistance));
+        throwDistanceLossPerLevel = Math.max(0.0D, Math.min(0.2D, throwDistanceLossPerLevel));
         frictionDefault = Math.max(0.01D, Math.min(10.0D, frictionDefault));
         frictionAir = Math.max(0.01D, Math.min(10.0D, frictionAir));
         frictionBlocks.replaceAll((key, value) -> Math.max(0.01D, Math.min(10.0D, value)));
@@ -308,7 +312,9 @@ public final class BottleCapConfig {
                   },
                   "throw": {
                     "_comment": "满蓄力在正常方块上的水平距离（格）。阻尼系数由它反解，改这里等于整体调手感。",
-                    "full_charge_distance": 5.0
+                    "full_charge_distance": 5.0,
+                    "_comment_level": "每高一级扣多少距离比例：0.03 = 每级 -3%，高等级瓶盖滑行更短。",
+                    "distance_loss_per_level": 0.03
                   },
                   "friction": {
                     "_comment": "摩擦倍率：1.0 = 正常方块，0.1 = 空气（飞 10 倍远），2.0 = 粘液块。blocks 里没写的方块按 default。",
@@ -399,6 +405,11 @@ public final class BottleCapConfig {
         return throwFullChargeDistance;
     }
 
+    /** 每高一级，满蓄力滑行距离减少的比例。 */
+    public static double throwDistanceLossPerLevel() {
+        return throwDistanceLossPerLevel;
+    }
+
     /** 未在摩擦表里出现的方块用这个倍率。 */
     public static double frictionDefault() {
         return frictionDefault;
@@ -446,6 +457,7 @@ public final class BottleCapConfig {
         JsonObject throwSection = new JsonObject();
         throwSection.addProperty("_comment", "满蓄力在正常方块上的水平距离（格）。阻尼系数由它反解。");
         throwSection.addProperty("full_charge_distance", throwFullChargeDistance);
+        throwSection.addProperty("distance_loss_per_level", throwDistanceLossPerLevel);
         root.add("throw", throwSection);
         JsonObject friction = new JsonObject();
         friction.addProperty("_comment", "摩擦倍率：1.0 = 正常方块，0.1 = 空气，2.0 = 粘液块。");
