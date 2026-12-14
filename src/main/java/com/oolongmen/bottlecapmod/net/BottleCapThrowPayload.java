@@ -21,10 +21,12 @@ import net.minecraft.world.item.ItemStack;
  * 空手和持剑时根本没有东西能驱动它。所以蓄力只能在客户端本地计时，
  * 松手时把力度发上来，服务端只做校验和执行。
  *
- * hitY  客户端按下时准星在瓶盖包围盒里的相对高度，决定起飞高度
- * tilt  蓄力期间按左右方向键积累的倾斜量，决定飞行时的侧向偏移
+ * hitY        客户端按下时准星在瓶盖包围盒里的相对高度，决定起飞高度
+ * dirX / dirZ 点击点相对瓶盖中心的水平方向（台球式：中心 − 点击点，已归一化），决定飞行方向
+ * tilt        蓄力期间按左右方向键积累的倾斜量，决定飞行时的侧向偏移
  */
-public record BottleCapThrowPayload(int entityId, float power, float hitY, float tilt) implements FabricPacket {
+public record BottleCapThrowPayload(int entityId, float power, float hitY,
+                                    float dirX, float dirZ, float tilt) implements FabricPacket {
 
     public static final ResourceLocation ID =
             new ResourceLocation("bottlecapmod", "throw_bottle_cap");
@@ -34,7 +36,7 @@ public record BottleCapThrowPayload(int entityId, float power, float hitY, float
 
     public static BottleCapThrowPayload read(FriendlyByteBuf buf) {
         return new BottleCapThrowPayload(buf.readVarInt(), buf.readFloat(),
-                buf.readFloat(), buf.readFloat());
+                buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat());
     }
 
     @Override
@@ -42,6 +44,8 @@ public record BottleCapThrowPayload(int entityId, float power, float hitY, float
         buf.writeVarInt(this.entityId);
         buf.writeFloat(this.power);
         buf.writeFloat(this.hitY);
+        buf.writeFloat(this.dirX);
+        buf.writeFloat(this.dirZ);
         buf.writeFloat(this.tilt);
     }
 
@@ -74,7 +78,8 @@ public record BottleCapThrowPayload(int entityId, float power, float hitY, float
             // 6 格之外：直接丢弃，防止远距离乱弹
             return;
         }
-        if (!inRange(payload.power()) || !inRange(payload.hitY()) || !inRange(payload.tilt())) {
+        if (!inRange(payload.power()) || !inRange(payload.hitY()) || !inRange(payload.tilt())
+                || !inUnit(payload.dirX()) || !inUnit(payload.dirZ())) {
             return;
         }
 
@@ -82,10 +87,16 @@ public record BottleCapThrowPayload(int entityId, float power, float hitY, float
         ItemStack off = player.getOffhandItem();
         boolean weaponThrow = main.is(ItemTags.SWORDS) || off.is(ItemTags.SWORDS);
 
-        cap.launch(player, payload.power(), weaponThrow, payload.hitY(), payload.tilt());
+        cap.launchFromClick(player, payload.power(), weaponThrow,
+                payload.hitY(), payload.dirX(), payload.dirZ(), payload.tilt());
     }
 
     private static boolean inRange(float value) {
         return value >= 0.0F && value <= 1.0F;
+    }
+
+    /** 方向分量允许 -1..1；服务端会自己归一化，所以不必校验模长。 */
+    private static boolean inUnit(float value) {
+        return value >= -1.0F && value <= 1.0F;
     }
 }

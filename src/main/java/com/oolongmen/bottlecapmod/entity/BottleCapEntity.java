@@ -2,7 +2,9 @@ package com.oolongmen.bottlecapmod.entity;
 
 import com.oolongmen.bottlecapmod.ModEntities;
 import com.oolongmen.bottlecapmod.item.BottleCapItem;
+import com.oolongmen.bottlecapmod.BottleCapConfig;
 import com.oolongmen.bottlecapmod.item.CapMaterial;
+import com.oolongmen.bottlecapmod.physics.CapFriction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -65,6 +67,9 @@ public class BottleCapEntity extends Entity {
     private static final double VERTICAL_BOUNCE_KEEP = 0.85D;
     /** 撞到另一个瓶盖时，速度传递给对方的比例。 */
     private static final double CAP_TRANSFER = 0.75D;
+    /** 满蓄力的总位移里，靠地面摩擦压住的那部分占比（其余是起跳初期的空中段）。 */
+    private static final double SLIDE_SHARE = 0.532D;
+
     /** 低于这个速度就认为飞不动了，转为放置状态。 */
     private static final double REST_SPEED = 0.06D;
 
@@ -78,8 +83,14 @@ public class BottleCapEntity extends Entity {
     private static final double WEAPON_MIN_SPEED = 0.70D;
     private static final double WEAPON_MAX_SPEED = 1.90D;
 
-    /** 点最下沿时给的初始竖直速度，对应最高点约 1.5 格。 */
-    private static final double LIFT_MAX = 0.245D;
+    /**
+     * 点最下沿时给的初始竖直速度：顶点约 1.5 格。
+     * 数值是按「重力 0.02 + 竖直阻力 0.98」逐 tick 模拟反解出来的，
+     * 不是 sqrt(2gh)——有阻力时同样的初速到不了 1.5 格。
+     */
+    private static final double LIFT_MAX = 0.2782D;
+    /** 点在竖向中部时给的最低抬升，刚好离地（顶点约 0.1 格）。 */
+    private static final double LIFT_MIN = 0.0768D;
     /** 蓄力倾斜每 tick 给的侧向加速度。 */
     private static final double DRIFT_ACCEL = 0.006D;
 
@@ -227,7 +238,9 @@ public class BottleCapEntity extends Entity {
         applyTiltDrift();
 
         Vec3 motion = getDeltaMovement();
-        motion = new Vec3(motion.x * DRAG, (motion.y - GRAVITY) * DRAG, motion.z * DRAG);
+        // 水平动量按「底面接触的方块」衰减，竖直方向仍走重力与空气阻力。
+        double keep = horizontalKeep();
+        motion = new Vec3(motion.x * keep, (motion.y - GRAVITY) * DRAG, motion.z * keep);
 
         Vec3 from = position();
         Vec3 to = from.add(motion);
@@ -247,6 +260,10 @@ public class BottleCapEntity extends Entity {
         // 关键：把本 tick 结算过的速度写回去，否则重力与阻力只作用一帧，
         // 瓶盖会以恒定速度无限飞（表现为"一直向上飞，到一定高度后消失"）。
         setDeltaMovement(motion);
+        if (new Vec3(motion.x, 0.0D, motion.z).length() < REST_SPEED && Math.abs(motion.y) < REST_SPEED) {
+            settle();
+            return;
+        }
         handleEntityHits(motion);
     }
 
@@ -258,6 +275,22 @@ public class BottleCapEntity extends Entity {
                 hit.getDirection().getStepZ());
         setPos(hit.getLocation().add(normal.scale(0.02D)));
 
+        // 贴地滑行：从上方落到方块顶面且下落很轻时，不算一次反弹，
+        // 直接压平竖直速度、保留水平动量继续滑——摩擦由底面方块决定。
+        if (hit.getDirection() == net.minecraft.core.Direction.UP
+                && motion.y <= 0.0D && motion.y > -0.15D) {
+            // 注意不能把位置改成命中点：命中点几乎在段首，会把本 tick 的水平位移整段吃掉。
+            // 正确的做法是保留完整的水平步长，只把高度压到方块顶面。
+            Vec3 flat = position().add(motion.x, 0.0D, motion.z);
+            setPos(flat.x, hit.getLocation().y + 1.0E-3D, flat.z);
+            Vec3 slid = new Vec3(motion.x, 0.0D, motion.z);
+            if (slid.length() < REST_SPEED) {
+                settle();
+                return;
+            }
+            setDeltaMovement(slid);
+            return;
+        }
         double dot = motion.dot(normal);
         if (dot >= 0) {
             // 已经朝外侧运动（刚贴上去的抖一下），直接压住速度
@@ -432,7 +465,81 @@ public class BottleCapEntity extends Entity {
     }
 
     /**
-     * 蓄力弹射。
+     * 每 tick 水平速度的保留比例。
+     *
+     * <p>基础阻尼由「正常方块 + 满蓄力 = {@code throw.full_charge_distance} 格」反解：
+     * 水平速度 v 每 tick 乘 keep，累计位移 = v / (1 - keep) = v / baseDamping，
+     * 所以 {@code baseDamping = 普通蓄力最高速 / 目标距离}。
+     * 再乘上方块倍率（空气 0.1、粘液块 2……）。
+     */
+    private double horizontalKeep() {
+        double targetDistance = Math.max(0.5D, BottleCapConfig.throwFullChargeDistance());
+        // 起跳后先有几 tick 处于空中（摩擦按空气算，几乎不减速），这段白送的位移
+        // 让"纯滑行距离"只需要覆盖总目标的 57.5%。系数由 phystest 实测反解：
+        // 目标 5 格时草方块实测正好 5 格。
+        double base = NORMAL_MAX_SPEED / (targetDistance * SLIDE_SHARE);
+        double multiplier = CapFriction.under(level(), getBoundingBox());
+        return Math.max(0.05D, Math.min(0.995D, 1.0D - base * multiplier));
+    }
+
+    /**
+     * 点击瓶盖弹射（新模式）：方向由点击位置决定，竖直分量只由点击高度决定。
+     *
+     * @param hitY 点击点在包围盒里的相对高度 0..1；0.5 及以上不再额外抬升
+     * @param dirX 水平方向 X（已归一化；传 0 表示回退到玩家视线水平方向）
+     * @param dirZ 水平方向 Z
+     */
+    public void launchFromClick(Player player, float power, boolean weaponThrow,
+                                float hitY, float dirX, float dirZ, float tilt) {
+        float clamped = Math.max(0.0F, Math.min(1.0F, power));
+
+        setState(STATE_FLYING);
+        this.bounceCount = 0;
+        this.ownerUuid = player.getUUID();
+        this.entityData.set(DATA_WEAPON, weaponThrow);
+        setTilt(tilt);
+
+        double min = weaponThrow ? WEAPON_MIN_SPEED : NORMAL_MIN_SPEED;
+        double max = weaponThrow ? WEAPON_MAX_SPEED : NORMAL_MAX_SPEED;
+        double speed = min + (max - min) * clamped;
+
+        Vec3 horizontal = new Vec3(dirX, 0.0D, dirZ);
+        if (horizontal.lengthSqr() < 1.0E-6D) {
+            Vec3 view = player.getViewVector(1.0F);
+            horizontal = new Vec3(view.x, 0.0D, view.z);
+        }
+        if (horizontal.lengthSqr() < 1.0E-9D) {
+            horizontal = new Vec3(0.0D, 0.0D, 1.0D);
+        }
+        horizontal = horizontal.normalize();
+
+        double lift = liftFor(hitY);
+        setDeltaMovement(horizontal.x * speed, lift, horizontal.z * speed);
+
+        if (level().isClientSide) {
+            return;
+        }
+        level().playSound(null, getX(), getY(), getZ(),
+                SoundEvents.SNOWBALL_THROW, SoundSource.NEUTRAL, 0.6F, 1.1F);
+    }
+
+    /**
+     * 点击高度 → 竖直初速。
+     *
+     * <p>竖向中部（hitY = 0.5）给 {@link #LIFT_MIN}，刚好离地；
+     * 越往下越大，最下沿（hitY = 0）给 {@link #LIFT_MAX}，顶点约 1.5 格；
+     * 上半部分不给抬升，瓶盖只会贴着地面滑出去。
+     */
+    public static double liftFor(float hitY) {
+        if (hitY > 0.5F) {
+            return 0.0D;
+        }
+        double t = Math.max(0.0D, Math.min(1.0D, (0.5D - hitY) / 0.5D));
+        return LIFT_MIN + (LIFT_MAX - LIFT_MIN) * t;
+    }
+
+    /**
+     * 蓄力弹射（旧规则，仅用于副手对空投掷：没有点击点，只能按视线方向）。
      *
      * @param power       蓄力值 0..1
      * @param weaponThrow 是否用剑弹射（决定伤害与速度档位）

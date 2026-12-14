@@ -44,7 +44,7 @@ JAVA_TOOL_OPTIONS="-Dbottlecap.terraintest=true" ./gradlew runServer
 JAVA_TOOL_OPTIONS="-Dbottlecap.phystest=true"     ./gradlew runServer
 ```
 
-日志前缀分别是 `[boxtest]` / `[captest]` / `[terraintest]` / `[phystest]`。`phystest` 在 y=100 石台上跑 5 个力度/点击高度/俯仰角组合，打印 `maxRise`、`settleTick`、`floating`，用来验证重力与阻力真的每 tick 写回速度。前两者逐项 `PASS`/`FAIL` 并以失败计数收尾；地形自检只打印 `result=SUCCESS/FAIL`、`Parts` 明细与容量对齐结果，**不做断言**。
+日志前缀分别是 `[boxtest]` / `[captest]` / `[terraintest]` / `[phystest]`。`phystest` 在一条 60 格地台上跑「地面材质 × 点击高度」组合（草方块 / 冰 / 粘液块 / 空中，中点与下沿），打印水平位移 `distance`、`maxRise`、`settleTick`：满蓄力草方块应约 5 格、点下沿顶点约 1.5 格。前两者逐项 `PASS`/`FAIL` 并以失败计数收尾；地形自检只打印 `result=SUCCESS/FAIL`、`Parts` 明细与容量对齐结果，**不做断言**。
 
 ## 3.1 语言自检（客户端日志）
 

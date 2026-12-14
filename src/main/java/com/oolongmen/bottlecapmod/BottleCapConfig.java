@@ -61,7 +61,7 @@ public final class BottleCapConfig {
     private static final Map<String, Integer> tradePrices = new LinkedHashMap<>(DEFAULT_TRADE_PRICES);
 
     /** 配置结构版本；旧版本文件加载时会自动把月光宝盒容量迁移到 9 / +9 / 63，并补上售价表。 */
-    private static final int CONFIG_VERSION = 3;
+    private static final int CONFIG_VERSION = 4;
 
     /** 新建月光宝盒的初始容量。 */
     private static int boxDefaultCapacity = 9;
@@ -80,6 +80,31 @@ public final class BottleCapConfig {
     private static double pressMoldWearChance = 0.125D;
     /** 前方摆放瓶盖时，被占位后每次侧移的格数。 */
     private static double pressOffsetStep = 0.3D;
+
+    /** 满蓄力、正常方块上的水平滑行距离（格）。阻尼系数由它反解，改这个数就能整体调手感。 */
+    private static double throwFullChargeDistance = 5.0D;
+
+    private static double frictionDefault = 1.0D;
+    private static double frictionAir = 0.1D;
+
+    /** 默认摩擦表：方块 id → 摩擦倍率。空气 0.1、冰系 0.3～0.5、粘液块 2；其余按 1.0。 */
+    private static final Map<String, Double> DEFAULT_FRICTION = new LinkedHashMap<>();
+    private static final Map<String, Double> frictionBlocks = new LinkedHashMap<>();
+
+    static {
+        DEFAULT_FRICTION.put("minecraft:blue_ice", 0.3D);
+        DEFAULT_FRICTION.put("minecraft:frosted_ice", 0.4D);
+        DEFAULT_FRICTION.put("minecraft:packed_ice", 0.45D);
+        DEFAULT_FRICTION.put("minecraft:ice", 0.5D);
+        DEFAULT_FRICTION.put("minecraft:water", 0.7D);
+        DEFAULT_FRICTION.put("minecraft:gravel", 1.2D);
+        DEFAULT_FRICTION.put("minecraft:sand", 1.2D);
+        DEFAULT_FRICTION.put("minecraft:hay_block", 1.4D);
+        DEFAULT_FRICTION.put("minecraft:soul_sand", 1.6D);
+        DEFAULT_FRICTION.put("minecraft:honey_block", 1.8D);
+        DEFAULT_FRICTION.put("minecraft:slime_block", 2.0D);
+        frictionBlocks.putAll(DEFAULT_FRICTION);
+    }
 
     private BottleCapConfig() {
     }
@@ -115,6 +140,25 @@ public final class BottleCapConfig {
                 pressMoldWearChance = doubleOf(press, "mold_wear_chance", pressMoldWearChance);
                 pressOffsetStep = doubleOf(press, "output_offset_step", pressOffsetStep);
             }
+            JsonObject friction = object(root, "friction");
+            if (friction != null) {
+                frictionDefault = doubleOf(friction, "default", frictionDefault);
+                frictionAir = doubleOf(friction, "air", frictionAir);
+                JsonObject blocks = object(friction, "blocks");
+                if (blocks != null) {
+                    frictionBlocks.putAll(DEFAULT_FRICTION);
+                    for (String key : blocks.keySet()) {
+                        if (key.startsWith("_")) {
+                            continue;
+                        }
+                        frictionBlocks.put(key, doubleOf(blocks, key, 1.0D));
+                    }
+                }
+            }
+            JsonObject throwSection = object(root, "throw");
+            if (throwSection != null) {
+                throwFullChargeDistance = doubleOf(throwSection, "full_charge_distance", throwFullChargeDistance);
+            }
             JsonObject box = object(root, "moonlight_box");
             if (box != null) {
                 boxDefaultCapacity = intOf(box, "default_capacity", boxDefaultCapacity);
@@ -133,10 +177,12 @@ public final class BottleCapConfig {
             sanitize();
             BottleCapMod.LOGGER.info(
                     "Config loaded: trade max cap level = {}, priced caps = {}, box capacity {}/{}/{} (+{}), store head room = {}, "
-                            + "press {} ticks / {} mold tiers / wear {}, offset {}",
+                            + "press {} ticks / {} mold tiers / wear {}, offset {}, "
+                            + "throw full-charge {} blocks, friction blocks {} (default {}, air {})",
                     tradeMaxCapLevel, pricedCapCount(), boxDefaultCapacity, boxMaxCapacity, boxDefaultCapacity,
                     boxCapacityStep, boxStoreHeadRoom,
-                    pressCraftTicks, pressMoldTiers, pressMoldWearChance, pressOffsetStep);
+                    pressCraftTicks, pressMoldTiers, pressMoldWearChance, pressOffsetStep,
+                    throwFullChargeDistance, frictionBlocks.size(), frictionDefault, frictionAir);
         } catch (Exception e) {
             BottleCapMod.LOGGER.warn("读取 {} 失败，使用默认值：{}", FILE_NAME, e.toString());
         }
@@ -155,6 +201,10 @@ public final class BottleCapConfig {
         pressMoldTiers = Math.max(1, Math.min(16, pressMoldTiers));
         pressMoldWearChance = Math.max(0.0D, Math.min(1.0D, pressMoldWearChance));
         pressOffsetStep = Math.max(0.05D, Math.min(1.0D, pressOffsetStep));
+        throwFullChargeDistance = Math.max(0.5D, Math.min(64.0D, throwFullChargeDistance));
+        frictionDefault = Math.max(0.01D, Math.min(10.0D, frictionDefault));
+        frictionAir = Math.max(0.01D, Math.min(10.0D, frictionAir));
+        frictionBlocks.replaceAll((key, value) -> Math.max(0.01D, Math.min(10.0D, value)));
     }
 
     /** 把旧版配置文件改写成当前版本：只动月光宝盒容量三项，其余字段原样保留。 */
@@ -225,7 +275,7 @@ public final class BottleCapConfig {
         String template = """
                 {
                   "_comment": "BottleCapMod 配置。改完重启生效；数值会自动夹到合法范围。",
-                  "config_version": 3,
+                  "config_version": 4,
                   "government_trade": {
                     "_comment": "政府售货员允许交易的最高瓶盖等级。0 = 塑料瓶盖，8 = 树脂瓶盖。",
                     "max_cap_level": 8,
@@ -255,6 +305,28 @@ public final class BottleCapConfig {
                     "mold_tiers": 3,
                     "mold_wear_chance": 0.125,
                     "output_offset_step": 0.3
+                  },
+                  "throw": {
+                    "_comment": "满蓄力在正常方块上的水平距离（格）。阻尼系数由它反解，改这里等于整体调手感。",
+                    "full_charge_distance": 5.0
+                  },
+                  "friction": {
+                    "_comment": "摩擦倍率：1.0 = 正常方块，0.1 = 空气（飞 10 倍远），2.0 = 粘液块。blocks 里没写的方块按 default。",
+                    "default": 1.0,
+                    "air": 0.1,
+                    "blocks": {
+                      "minecraft:blue_ice": 0.3,
+                      "minecraft:frosted_ice": 0.4,
+                      "minecraft:packed_ice": 0.45,
+                      "minecraft:ice": 0.5,
+                      "minecraft:water": 0.7,
+                      "minecraft:gravel": 1.2,
+                      "minecraft:sand": 1.2,
+                      "minecraft:hay_block": 1.4,
+                      "minecraft:soul_sand": 1.6,
+                      "minecraft:honey_block": 1.8,
+                      "minecraft:slime_block": 2.0
+                    }
                   }
                 }
                 """;
@@ -322,6 +394,26 @@ public final class BottleCapConfig {
         return pressOffsetStep;
     }
 
+    /** 满蓄力在正常方块上的水平滑行距离（格），阻尼系数由它反解。 */
+    public static double throwFullChargeDistance() {
+        return throwFullChargeDistance;
+    }
+
+    /** 未在摩擦表里出现的方块用这个倍率。 */
+    public static double frictionDefault() {
+        return frictionDefault;
+    }
+
+    /** 悬空（底面没接触任何方块）时的摩擦倍率。 */
+    public static double frictionAir() {
+        return frictionAir;
+    }
+
+    /** 当前生效的摩擦表（只读副本，按 {@code namespace:path} 索引）。 */
+    public static Map<String, Double> frictionBlocks() {
+        return Map.copyOf(frictionBlocks);
+    }
+
     /** 供 API/调试用的当前配置快照。 */
     public static JsonObject snapshot() {
         JsonObject root = new JsonObject();
@@ -351,6 +443,21 @@ public final class BottleCapConfig {
         press.addProperty("mold_wear_chance", pressMoldWearChance);
         press.addProperty("output_offset_step", pressOffsetStep);
         root.add("bottle_cap_press", press);
+        JsonObject throwSection = new JsonObject();
+        throwSection.addProperty("_comment", "满蓄力在正常方块上的水平距离（格）。阻尼系数由它反解。");
+        throwSection.addProperty("full_charge_distance", throwFullChargeDistance);
+        root.add("throw", throwSection);
+        JsonObject friction = new JsonObject();
+        friction.addProperty("_comment", "摩擦倍率：1.0 = 正常方块，0.1 = 空气，2.0 = 粘液块。");
+        friction.addProperty("default", frictionDefault);
+        friction.addProperty("air", frictionAir);
+        JsonObject blocks = new JsonObject();
+        blocks.addProperty("_comment", "方块 id → 摩擦倍率；未列出的按 default。");
+        for (Map.Entry<String, Double> entry : frictionBlocks.entrySet()) {
+            blocks.addProperty(entry.getKey(), entry.getValue());
+        }
+        friction.add("blocks", blocks);
+        root.add("friction", friction);
         return root;
     }
 

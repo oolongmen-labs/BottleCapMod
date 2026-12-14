@@ -36,7 +36,7 @@ Minecraft **1.20.1** / Fabric。瓶盖是一种可弹射、可合成、可收藏
 **维护约定**：一个主题一个文档，不再新开"临时说明.md"；文档与代码同一次提交；**每次代码或功能改动必须在「更新记录」写一条**，并同步受影响文档的对应章节（配置键、兼容口径、接口说明、命令）。`docs/STATUS.md` 的状态列与更新记录同等地位，改动后必须一起动。
 
 - **更新记录固定在文档末尾**（当前在「许可」之后），不再插在正文中间；新条目加在最上面，按周次/日期倒序。
-- 更新记录只保留**最近 20 条**，多出的整段移到 `docs/CHANGELOG_ARCHIVE.md`（按年份分段）；当前 12 条，归档位已建（`docs/CHANGELOG_ARCHIVE.md`），暂无归档。
+- 更新记录只保留**最近 20 条**，多出的整段移到 `docs/CHANGELOG_ARCHIVE.md`（按年份分段）；当前 13 条，归档位已建（`docs/CHANGELOG_ARCHIVE.md`），暂无归档。
 
 ## 命令
 
@@ -68,6 +68,21 @@ Minecraft **1.20.1** / Fabric。瓶盖是一种可弹射、可合成、可收藏
     "mold_tiers": 3,
     "mold_wear_chance": 0.125,
     "output_offset_step": 0.3
+  },
+  "throw": {
+    "full_charge_distance": 5.0
+  },
+  "friction": {
+    "default": 1.0,
+    "air": 0.1,
+    "blocks": {
+      "minecraft:blue_ice": 0.3, "minecraft:frosted_ice": 0.4,
+      "minecraft:packed_ice": 0.45, "minecraft:ice": 0.5,
+      "minecraft:water": 0.7, "minecraft:gravel": 1.2,
+      "minecraft:sand": 1.2, "minecraft:hay_block": 1.4,
+      "minecraft:soul_sand": 1.6, "minecraft:honey_block": 1.8,
+      "minecraft:slime_block": 2.0
+    }
   }
 }
 ```
@@ -75,6 +90,8 @@ Minecraft **1.20.1** / Fabric。瓶盖是一种可弹射、可合成、可收藏
 - `government_trade.*`：白名单等级上限与政府卖价（0 = 不交易），详见 `docs/TRADE.md`；
 - `moonlight_box.*`：盒子容量与可存等级跨度，详见 `docs/BOX.md`；
 - `bottle_cap_press.*`：每枚 tick 数、模具档数、掉档概率、无容器时的摆放步长，详见 `docs/CAPS.md` 4；
+- `throw.full_charge_distance`：满蓄力在正常方块上的水平距离（默认 5 格），阻尼系数由它反解；
+- `friction.*`：方块摩擦倍率（1.0 正常、0.1 空气、2.0 粘液块），详见 `docs/CAPS.md` 2.1；也可用 `BottleCapApi.setBlockFriction` 在运行时注册；
 - 配置版本号 `config_version` 随结构变化递增，旧配置启动时自动补齐缺失段。
 
 **有意保留为硬编码的部分**：`CapMaterial` 的耐久/伤害/反弹保留率/反弹次数（战斗平衡）、`massGrams`/`capsPerUnit`（配方换算）、
@@ -122,6 +139,18 @@ Gradle / Loom 需 **JDK 25** 运行，产物是 **Java 17** 字节码；模组�
 MIT，见 `LICENSE`。可以自由使用、修改、分发，包括商用，保留版权与许可声明即可。
 
 ## 更新记录
+
+### 2026-12-14（弹射改版：点击位置定方向、方块摩擦决定动量衰减）
+
+- **方向不再看视角**：取「瓶盖中心 − 点击点」的水平方向（台球式），点靠近自己的一侧就把它推离玩家，点右侧往左飞；蓄力条进度线性决定水平初速。
+- **竖直不再看俯仰角**，只由点击高度决定：上半部分不抬升（贴地滑出）、正中给最小抬升（顶点约 0.1 格，刚好离地）、最下沿顶点约 1.5 格，区间内线性。初速 0.0768 / 0.2782 是按「重力 0.02 + 竖直阻力 0.98」逐 tick 反解的，不是 `sqrt(2gh)`。
+- **方块摩擦**：新增 `physics/CapFriction`，按碰撞箱底面（`minY − 1cm`）覆盖到的方块取**最粘**的一个，每 tick 水平速度乘 `1 − base × 倍率`。空气 0.1、蓝冰 0.3、霜冰 0.4、浮冰 0.45、冰 0.5、水 0.7、砂砾/沙子 1.2、干草块 1.4、灵魂沙 1.6、蜜块 1.8、粘液块 2.0，其余 1.0。
+- **标定**：`throw.full_charge_distance` 默认 5，`phystest` 实测草方块满蓄力 4.89 格；同一发在冰上 8.35 格、粘液块 1.04 格、空中段 17.78 格；点下沿顶点 1.51 格。
+- **贴地滑行**：新增地面滑行分支（下落很轻时压平竖直速度、保留水平动量、不计反弹次数），修掉「滑行时每 tick 被命中点截断、位移被吃掉」的问题。
+- **配置与 API**：配置升到 v4，新增 `throw.full_charge_distance` 与整段 `friction`（`default` / `air` / `blocks`，任意 `namespace:path`）；`BottleCapApi.setBlockFriction(ResourceLocation, double)` / `blockFriction(BlockState)` 支持运行时覆盖。
+- **弹射包扩容**：`BottleCapThrowPayload` 增加 `dirX` / `dirZ`（归一化水平方向），客户端按点击位置算好再发；服务端校验范围后自己归一化，方向为 0 时回退到视线水平方向。
+- **副手对空投掷保持旧规则**（没有点击点，只能按视线方向与俯仰角），`launch(...)` 原样保留。
+- 文档：`docs/CAPS.md` 新增 2.1 一节（力学、摩擦表、标定数据、API），README 配置示例补两段，`phystest` 场景全部重写为「地面材质 × 点击高度」。
 
 ### 2026-12-14（客户端语言自检：证明中文确实生效）
 

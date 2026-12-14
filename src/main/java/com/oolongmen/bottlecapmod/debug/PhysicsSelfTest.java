@@ -1,6 +1,7 @@
 package com.oolongmen.bottlecapmod.debug;
 
 import com.mojang.authlib.GameProfile;
+import com.oolongmen.bottlecapmod.BottleCapConfig;
 import com.oolongmen.bottlecapmod.BottleCapMod;
 import com.oolongmen.bottlecapmod.ModEntities;
 import com.oolongmen.bottlecapmod.ModItems;
@@ -12,15 +13,22 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.UUID;
 
 /**
- * 服务端自检：复现"极小力度弹射时瓶盖离奇上升"。
+ * 服务端自检：新弹射模型的定量验证（无客户端）。
  *
- * <p>模拟的是玩家站在地面上、准星斜向下点一下地上瓶盖的情形：
- * 力度接近 0、方向大部分朝下，只走了 1 tick 就松手。
+ * <p>模拟一条 41 格长的地台，把瓶盖放在起点、按「点击中部 / 点击下沿」两种抬升分别弹出去，
+ * 记录水平位移、最大抬升、静止 tick。用来回答三件事：
+ * <ul>
+ *   <li>草方块 + 满蓄力 = {@code throw.full_charge_distance} 格（默认 5）；</li>
+ *   <li>冰 / 粘液块 按各自的倍率缩短或拉长；</li>
+ *   <li>点击中部只抬一点点、点击下沿顶点约 1.5 格。</li>
+ * </ul>
  *
  * <p>开关 {@code -Dbottlecap.phystest=true}，跑完自动关服。
  */
@@ -28,6 +36,9 @@ public final class PhysicsSelfTest {
 
     private PhysicsSelfTest() {
     }
+
+    /** 地台长度（格）：空气场景要飞到 50 格，这里给足余量。 */
+    private static final int PLATFORM = 60;
 
     public static void register() {
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
@@ -45,72 +56,82 @@ public final class PhysicsSelfTest {
 
     private static void run(MinecraftServer server) {
         ServerLevel world = server.overworld();
-        // 一块 7x7 的石台，顶面 y=101，四周清空
-        for (int x = -3; x <= 3; x++) {
-            for (int z = -3; z <= 3; z++) {
-                world.setBlockAndUpdate(new BlockPos(x, 100, z), Blocks.STONE.defaultBlockState());
-                for (int y = 101; y <= 110; y++) {
-                    world.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
-                }
-            }
-        }
-
         ServerPlayer fake = new ServerPlayer(server, world,
                 new GameProfile(UUID.nameUUIDFromBytes("bcphysics".getBytes()), "bcphysics"));
-        fake.setPos(0.5D, 101.0D, 2.5D);
-        fake.setYRot(180.0F);
+        fake.setPos(0.5D, 101.0D, 0.5D);
+        fake.setYRot(0.0F);   // 朝 +Z
+        fake.setXRot(0.0F);
 
-        // 场景：力度 / 点击高度 / 俯仰角
-        probe(world, fake, "tiny-down-45", 0.0F, 0.5F, 45.0F);
-        probe(world, fake, "tiny-down-60", 0.0F, 0.5F, 60.0F);
-        probe(world, fake, "tiny-horizontal", 0.0F, 0.5F, 2.0F);
-        probe(world, fake, "tiny-bottom-hit", 0.0F, 0.05F, 45.0F);
-        probe(world, fake, "small-power", 0.08F, 0.5F, 45.0F);
+        BottleCapMod.LOGGER.info("[phystest] full_charge_distance = {}，平台方块倍率 {}",
+                BottleCapConfig.throwFullChargeDistance(), BottleCapConfig.frictionBlocks());
+
+        // 方向固定朝 +Z，点击高度 0.5 → 只给最小抬升
+        probe(world, fake, "grass-full-middle", Blocks.GRASS_BLOCK, 1.0F, 0.5F, true);
+        probe(world, fake, "grass-full-bottom", Blocks.GRASS_BLOCK, 1.0F, 0.0F, true);
+        probe(world, fake, "grass-zero-middle", Blocks.GRASS_BLOCK, 0.0F, 0.5F, true);
+        probe(world, fake, "ice-full-middle", Blocks.ICE, 1.0F, 0.5F, true);
+        probe(world, fake, "slime-full-middle", Blocks.SLIME_BLOCK, 1.0F, 0.5F, true);
+        probe(world, fake, "air-full-middle", null, 1.0F, 0.5F, false);
     }
 
     private static void probe(ServerLevel world, ServerPlayer fake,
-                              String label, float power, float hitY, float pitch) {
-        fake.setXRot(pitch);
+                              String label, Block floor, float power, float hitY, boolean buildFloor) {
+        // 清空 + 铺地台：起点 z=0.5，朝 +Z 飞
+        for (int i = 0; i <= PLATFORM; i++) {
+            for (int y = 98; y <= 110; y++) {
+                world.setBlockAndUpdate(new BlockPos(0, y, i), Blocks.AIR.defaultBlockState());
+            }
+            if (buildFloor) {
+                BlockState state = floor == null ? Blocks.STONE.defaultBlockState() : floor.defaultBlockState();
+                world.setBlockAndUpdate(new BlockPos(0, 99, i), state);
+            }
+        }
 
         BottleCapEntity cap = new BottleCapEntity(ModEntities.BOTTLE_CAP, world);
         cap.setStack(new ItemStack(ModItems.cap(CapMaterial.PLASTIC)));
-        cap.setPos(0.5D, 101.0D, 0.5D);
+        cap.setPos(0.5D, 100.0D, 0.5D);
         cap.setOwner(fake.getUUID());
 
+        double startX = cap.getX();
+        double startZ = cap.getZ();
         double startY = cap.getY();
-        cap.launch(fake, power, false, hitY, 0.0F);
+        // 方向朝 +Z，点击高度决定抬升
+        cap.launchFromClick(fake, power, false, hitY, 0.0F, 1.0F, 0.0F);
         double launchDy = cap.getDeltaMovement().y;
 
         double maxY = startY;
         int settleTick = -1;
-        int ticks = 240;
-        for (int i = 0; i < ticks; i++) {
+        for (int i = 0; i < 400; i++) {
             cap.tick();
-            maxY = Math.max(maxY, cap.getY());
-            if (label.equals("tiny-down-45") && i < 40) {
-                BottleCapMod.LOGGER.info("[phystest-trace] t={} y={} dy={} dx={} dz={} flying={}",
-                        i, String.format("%.4f", cap.getY()), String.format("%.4f", cap.getDeltaMovement().y),
-                        String.format("%.4f", cap.getDeltaMovement().x), String.format("%.4f", cap.getDeltaMovement().z),
+            if (Boolean.getBoolean("bottlecap.phystrace")) {
+                BottleCapMod.LOGGER.info("[phystest-tick] {} t={} y={} mult={} v={} vy={} flying={}",
+                        label, i, String.format("%.3f", cap.getY()),
+                        String.format("%.3f", com.oolongmen.bottlecapmod.physics.CapFriction.under(world, cap.getBoundingBox())),
+                        String.format("%.3f", cap.getDeltaMovement().horizontalDistance()),
+                        String.format("%.3f", cap.getDeltaMovement().y),
                         cap.isFlying());
             }
-            if (!cap.isFlying() && settleTick < 0) {
+            maxY = Math.max(maxY, cap.getY());
+            if (!cap.isFlying()) {
                 settleTick = i;
                 break;
             }
-            if (cap.isRemoved()) {
+            if (cap.isRemoved() || cap.getZ() > PLATFORM) {
                 break;
             }
         }
 
-        boolean floating = !cap.isFlying() && cap.getY() > startY + 0.1D;
+        double dx = cap.getX() - startX;
+        double dz = cap.getZ() - startZ;
+        double distance = Math.sqrt(dx * dx + dz * dz);
         BottleCapMod.LOGGER.info(
-                "[phystest] {} power={} hitY={} pitch={} -> launchDy={} maxRise={} finalY={} state={} settleTick={} removed={} floating={}",
-                label, power, hitY, pitch,
-                String.format("%.4f", launchDy),
+                "[phystest] {} power={} hitY={} -> distance={} maxRise={} launchDy={} settleTick={} state={}",
+                label, power, hitY,
+                String.format("%.3f", distance),
                 String.format("%.3f", maxY - startY),
-                String.format("%.3f", cap.getY() - startY),
-                cap.isFlying() ? "FLYING" : "PLACED",
-                settleTick, cap.isRemoved(), floating);
+                String.format("%.4f", launchDy),
+                settleTick,
+                cap.isFlying() ? "FLYING" : "PLACED");
 
         cap.discard();
     }

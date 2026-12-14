@@ -47,6 +47,9 @@ public final class BottleCapClientCharge {
     private static Mode mode = Mode.NONE;
     private static int targetId = -1;
     private static float hitY = 0.5F;
+    /** 台球式方向：中心 − 点击点，投影到水平面并归一化；0 表示退回视线方向。 */
+    private static float dirX;
+    private static float dirZ;
     private static float tilt;
 
     private BottleCapClientCharge() {
@@ -105,11 +108,25 @@ public final class BottleCapClientCharge {
             mode = Mode.ENTITY;
             targetId = cap.getId();
             hitY = relativeY(entityHit, cap);
+            double dx = entityHit.getLocation().x - cap.getX();
+            double dz = entityHit.getLocation().z - cap.getZ();
+            double len = Math.sqrt(dx * dx + dz * dz);
+            if (len < 1.0E-4D) {
+                // 正好点在中心正上方：高度方向没有水平分量，交给服务端按视线水平方向处理
+                dirX = 0.0F;
+                dirZ = 0.0F;
+            } else {
+                // 台球式：从点击点指向中心的水平方向
+                dirX = (float) (-dx / len);
+                dirZ = (float) (-dz / len);
+            }
         } else if (pointsAtAir(client) && offhandCap(client) != null) {
             // 准星指着空气 → 往空中弹射；指着实心方块 → 交给 useOn 放置。
             mode = Mode.HAND;
             targetId = -1;
             hitY = 0.5F;
+            dirX = 0.0F;
+            dirZ = 0.0F;
         } else {
             return;
         }
@@ -129,6 +146,8 @@ public final class BottleCapClientCharge {
         ticks = 0;
         mode = Mode.NONE;
         targetId = -1;
+        dirX = 0.0F;
+        dirZ = 0.0F;
         tilt = 0.0F;
         suppressPress = true;
     }
@@ -140,7 +159,8 @@ public final class BottleCapClientCharge {
                     && client.level != null
                     && client.level.getEntity(targetId) instanceof BottleCapEntity cap
                     && cap.isPlaced()) {
-                ClientPlayNetworking.send(new BottleCapThrowPayload(targetId, power, hitY, tilt));
+                ClientPlayNetworking.send(new BottleCapThrowPayload(
+                        targetId, power, hitY, dirX, dirZ, tilt));
             }
         } else if (mode == Mode.HAND) {
             if (offhandCap(client) != null) {
@@ -192,6 +212,8 @@ public final class BottleCapClientCharge {
         mode = Mode.NONE;
         targetId = -1;
         hitY = 0.5F;
+        dirX = 0.0F;
+        dirZ = 0.0F;
         tilt = 0.0F;
     }
 
