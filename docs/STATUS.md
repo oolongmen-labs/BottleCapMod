@@ -55,6 +55,9 @@
 | ← / → 积累倾斜量 | 🟡 待实机 | 每 tick 0.08，飞行侧偏 |
 | 松手发包（power / hitY / tilt） | 🟡 待实机 | 服务端无法自造这个包 |
 | 服务端校验与实体生成 | 🟠 部分 | 校验逻辑在 `BottleCapThrowPayload#handle`；没有等效命令，只能实机或日志观察 |
+| 伤害按相对速度 | ✅ 已实现 | 2026-12-15 改 `motion − target.getDeltaMovement()`；`phystest`：静止目标 0.71、迎面 0.4 格/tick 时 1.11 |
+| 放置者锁（只有放置者能击落） | ✅ 已实现 | `Placer` / `Launcher` 拆分；`phystest` `placer-lock`：他人击打被拒、放置者击落成功 |
+| 玩家下线连带回收在飞的瓶盖 | 🟠 部分 | `CapSessionEvents` 已实现，但断线事件只能在真实客户端连接时触发，服务端自检验不了 |
 | 命中伤害 + 扣 1 耐久 | ✅ 已实现 | `impactDamage()` = 材质伤害 × 速度系数（0.35～1.15）；`phystest`：剑弹射 0.71、空手 0.00（同路线铜瓶盖）；扣耐久仍未实机验证 |
 | 撞方块反弹（`bounceKeep` / `maxBounces`） | 🟡 待实机 | 速度反射与次数上限 |
 | 点击位置定方向（台球式） | 🟠 部分 | `launchFromClick` + `BottleCapThrowPayload.dirX/dirZ`；服务端自检只能固定方向验证，真实点击方向要实机确认手感 |

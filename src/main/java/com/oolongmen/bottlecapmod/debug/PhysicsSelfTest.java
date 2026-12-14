@@ -81,7 +81,7 @@ public final class PhysicsSelfTest {
         probeMaterial(world, fake, "cap-copper", CapMaterial.COPPER);
         probeMaterial(world, fake, "cap-gold", CapMaterial.GOLD);
 
-        extraChecks(world, fake);
+        extraChecks(server, world, fake);
     }
 
     /** 同一场景换材质，验证「等级越高距离越短」。 */
@@ -90,7 +90,7 @@ public final class PhysicsSelfTest {
         BottleCapEntity cap = new BottleCapEntity(ModEntities.BOTTLE_CAP, world);
         cap.setStack(new ItemStack(ModItems.cap(material)));
         cap.setPos(0.5D, 100.0D, 0.5D);
-        cap.setOwner(fake.getUUID());
+        cap.setPlacer(fake.getUUID());
         double startZ = cap.getZ();
         cap.launchFromClick(fake, 1.0F, false, 0.5F, 0.0F, 1.0F, 0.0F);
         for (int i = 0; i < 400; i++) {
@@ -108,7 +108,7 @@ public final class PhysicsSelfTest {
      * 三条不依赖客户端的验证：
      * 动量存档往返（= 重启后续飞）、飞行中再次弹射、剑弹射的伤害与速度/材质相关。
      */
-    private static void extraChecks(ServerLevel world, ServerPlayer fake) {
+    private static void extraChecks(MinecraftServer server, ServerLevel world, ServerPlayer fake) {
         // A. 存档往返：写完 NBT 再读回来，动量与状态必须一致
         BottleCapEntity a = new BottleCapEntity(ModEntities.BOTTLE_CAP, world);
         a.setStack(new ItemStack(ModItems.cap(CapMaterial.PLASTIC)));
@@ -135,11 +135,26 @@ public final class PhysicsSelfTest {
         a.discard();
 
         // C. 伤害：剑弹射打出伤害，空手弹射为 0
-        damageProbe(world, fake, "weapon-hit", true);
-        damageProbe(world, fake, "barehit", false);
+        damageProbe(world, fake, "weapon-hit", true, 0.0D);
+        damageProbe(world, fake, "weapon-hit-closing", true, -0.4D);
+        damageProbe(world, fake, "barehit", false, 0.0D);
+
+        // D. 只有放置者能把它打成掉落物
+        ServerPlayer other = new ServerPlayer(server, world,
+                new GameProfile(UUID.nameUUIDFromBytes("bcother".getBytes()), "bcother"));
+        BottleCapEntity p = new BottleCapEntity(ModEntities.BOTTLE_CAP, world);
+        p.setStack(new ItemStack(ModItems.cap(CapMaterial.COPPER)));
+        p.setPos(2.5D, 100.0D, 2.5D);
+        p.setPlacer(fake.getUUID());
+        world.addFreshEntity(p);
+        boolean blocked = !p.hurt(world.damageSources().playerAttack(other), 100.0F) && !p.isRemoved();
+        boolean allowed = p.hurt(world.damageSources().playerAttack(fake), 100.0F) && p.isRemoved();
+        BottleCapMod.LOGGER.info("[phystest] placer-lock 他人击打被拒={} 放置者击落={} -> {}",
+                blocked, allowed, (blocked && allowed) ? "OK" : "FAIL");
     }
 
-    private static void damageProbe(ServerLevel world, ServerPlayer fake, String label, boolean weapon) {
+    private static void damageProbe(ServerLevel world, ServerPlayer fake, String label,
+                                    boolean weapon, double targetVz) {
         clearPlatform(world, Blocks.GRASS_BLOCK);
         Zombie zombie = EntityType.ZOMBIE.create(world);
         if (zombie == null) {
@@ -147,13 +162,17 @@ public final class PhysicsSelfTest {
         }
         zombie.setPos(0.5D, 100.0D, 4.5D);
         zombie.setNoAi(true);
+        if (targetVz != 0.0D) {
+            // 目标朝瓶盖迎面靠近：用来验证伤害按相对速度算
+            zombie.setDeltaMovement(0.0D, 0.0D, targetVz);
+        }
         world.addFreshEntity(zombie);
         float before = zombie.getHealth();
 
         BottleCapEntity cap = new BottleCapEntity(ModEntities.BOTTLE_CAP, world);
         cap.setStack(new ItemStack(ModItems.cap(CapMaterial.COPPER)));
         cap.setPos(0.5D, 100.0D, 0.5D);
-        cap.setOwner(fake.getUUID());
+        cap.setPlacer(fake.getUUID());
         world.addFreshEntity(cap);
         cap.launchFromClick(fake, 1.0F, weapon, 0.5F, 0.0F, 1.0F, 0.0F);
         for (int i = 0; i < 60; i++) {
@@ -163,8 +182,9 @@ public final class PhysicsSelfTest {
             cap.tick();
         }
         float dealt = before - zombie.getHealth();
-        BottleCapMod.LOGGER.info("[phystest] {} weapon={} -> damage={} state={}",
-                label, weapon, String.format("%.2f", dealt), cap.isInMotion() ? "MOVING" : "REST");
+        BottleCapMod.LOGGER.info("[phystest] {} weapon={} targetVz={} -> damage={} state={}",
+                label, weapon, targetVz, String.format("%.2f", dealt),
+                cap.isInMotion() ? "MOVING" : "REST");
         cap.discard();
         zombie.discard();
     }
@@ -194,7 +214,7 @@ public final class PhysicsSelfTest {
         BottleCapEntity cap = new BottleCapEntity(ModEntities.BOTTLE_CAP, world);
         cap.setStack(new ItemStack(ModItems.cap(CapMaterial.PLASTIC)));
         cap.setPos(0.5D, 100.0D, 0.5D);
-        cap.setOwner(fake.getUUID());
+        cap.setPlacer(fake.getUUID());
 
         double startX = cap.getX();
         double startZ = cap.getZ();

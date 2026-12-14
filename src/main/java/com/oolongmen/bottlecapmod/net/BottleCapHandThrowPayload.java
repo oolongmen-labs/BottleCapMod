@@ -80,7 +80,7 @@ public record BottleCapHandThrowPayload(float power, float tilt) implements Fabr
         cap.setStack(toThrow);
         Vec3 spawn = player.getEyePosition().add(player.getViewVector(1.0F).scale(0.35D));
         cap.setPos(spawn);
-        cap.setOwner(player.getUUID());
+        cap.setPlacer(player.getUUID());// 手里扔出去的也算他放的，之后只有他能打成掉落物
 
         boolean weaponThrow = player.getMainHandItem().is(ItemTags.SWORDS)
                 || offhand.is(ItemTags.SWORDS);

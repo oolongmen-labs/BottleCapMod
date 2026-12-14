@@ -38,6 +38,7 @@ public class BottleCapMod implements ModInitializer {
 		com.oolongmen.bottlecapmod.debug.BoxSelfTest.register();
 		com.oolongmen.bottlecapmod.debug.CapSelfTest.register();
 		com.oolongmen.bottlecapmod.debug.PhysicsSelfTest.register();
+		CapSessionEvents.register();
 
 		LOGGER.info("BottleCapMod loaded: {} bottle cap types, {} moonlight boxes, {} terrain types registered",
 				ModItems.caps().size(), ModItems.boxes().size(),

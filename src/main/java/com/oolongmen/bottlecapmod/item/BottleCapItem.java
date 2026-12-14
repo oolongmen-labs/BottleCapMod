@@ -74,7 +74,7 @@ public class BottleCapItem extends Item {
         BottleCapEntity cap = BottleCapEntity.create(level, spawnPos, context.getItemInHand().copy());
         Player player = context.getPlayer();
         if (player != null) {
-            cap.setOwner(player.getUUID());
+            cap.setPlacer(player.getUUID());
         }
         level.addFreshEntity(cap);
 

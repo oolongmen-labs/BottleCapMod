@@ -91,8 +91,16 @@ public class BottleCapEntity extends Entity {
     private int bounceCount;
     /** 被左键累积的伤害。 */
     private float accumulatedDamage;
-    /** 弹射者兼所有者，用来豁免"不能打到自己"，也用来锁掉落物。 */
-    private UUID ownerUuid;
+    /**
+     * 放置这枚瓶盖的玩家：只有他能左键把它打成掉落物。
+     * 注意这是**实体**上的数据，瓶盖物品本身不带，所以把物品给别人之后，对方再放下就归他。
+     */
+    private UUID placerUuid;
+    /**
+     * 最后一次把它弹出去的玩家：用来豁免"不会打到弹射者自己"，也是下线时连带消失的依据。
+     * 别人弹你的瓶盖时只改这个，不改放置者。
+     */
+    private UUID launcherUuid;
     /**
      * 上一次弹射是不是手里拿着剑做的：只决定"能不能造成伤害"，纯服务端字段。
      * 不放进同步数据——它不影响外观，也不该把瓶盖分成"两种东西"。
@@ -145,12 +153,20 @@ public class BottleCapEntity extends Entity {
         this.entityData.set(DATA_TILT, Math.max(-1.0F, Math.min(1.0F, tilt)));
     }
 
-    public UUID ownerUuid() {
-        return this.ownerUuid;
+    public UUID placerUuid() {
+        return this.placerUuid;
     }
 
-    public void setOwner(UUID ownerUuid) {
-        this.ownerUuid = ownerUuid;
+    public void setPlacer(UUID uuid) {
+        this.placerUuid = uuid;
+    }
+
+    public UUID launcherUuid() {
+        return this.launcherUuid;
+    }
+
+    public void setLauncher(UUID uuid) {
+        this.launcherUuid = uuid;
     }
 
     /** 当前瓶盖的材质；物品不正常时退回塑料，保证不崩。 */
@@ -180,8 +196,11 @@ public class BottleCapEntity extends Entity {
         tag.putFloat("Tilt", tilt());
         tag.putInt("Bounces", this.bounceCount);
         tag.putFloat("DamageAccum", this.accumulatedDamage);
-        if (this.ownerUuid != null) {
-            tag.putUUID("Owner", this.ownerUuid);
+        if (this.placerUuid != null) {
+            tag.putUUID("Placer", this.placerUuid);
+        }
+        if (this.launcherUuid != null) {
+            tag.putUUID("Launcher", this.launcherUuid);
         }
     }
 
@@ -197,8 +216,15 @@ public class BottleCapEntity extends Entity {
         setTilt(tag.getFloat("Tilt"));
         this.bounceCount = tag.getInt("Bounces");
         this.accumulatedDamage = tag.getFloat("DamageAccum");
-        if (tag.hasUUID("Owner")) {
-            this.ownerUuid = tag.getUUID("Owner");
+        if (tag.hasUUID("Placer")) {
+            this.placerUuid = tag.getUUID("Placer");
+        } else if (tag.hasUUID("Owner")) {
+            // 旧档只有 Owner，那时它同时表示放置者与弹射者
+            this.placerUuid = tag.getUUID("Owner");
+            this.launcherUuid = this.placerUuid;
+        }
+        if (tag.hasUUID("Launcher")) {
+            this.launcherUuid = tag.getUUID("Launcher");
         }
     }
 
@@ -394,13 +420,15 @@ public class BottleCapEntity extends Entity {
                 Vec3 push = normal.scale(Math.abs(dot) * CAP_TRANSFER);
                 cap.setDeltaMovement(cap.getDeltaMovement().add(push.x, 0.12D, push.z));
                 cap.bounceCount = 0;
-                if (cap.ownerUuid == null) {
-                    cap.ownerUuid = this.ownerUuid;
+                if (cap.launcherUuid == null) {
+                    cap.launcherUuid = this.launcherUuid;
                 }
             }
         } else if (!level().isClientSide && canDamage(target)) {
-            target.hurt(level().damageSources().thrown(this, ownerEntity()),
-                    impactDamage(motion));
+            // 相对速度：撞向迎面走来的目标会更疼，跟着同向跑的目标就轻
+            Vec3 relative = motion.subtract(target.getDeltaMovement());
+            target.hurt(level().damageSources().thrown(this, launcherEntity()),
+                    impactDamage(relative));
             target.push(normal.x * 0.4D, 0.1D, normal.z * 0.4D);
             level().playSound(null, getX(), getY(), getZ(),
                     SoundEvents.SHIELD_BLOCK, SoundSource.NEUTRAL, 0.6F, 1.0F);
@@ -430,8 +458,8 @@ public class BottleCapEntity extends Entity {
      * 高于 115% 按 115% 封顶（剑弹射的极速不至于一刀翻倍）。
      * 静止（已落地）的瓶盖根本不走这条路径，所以不会造成伤害。
      */
-    private float impactDamage(Vec3 motion) {
-        double speed = motion.length();
+    private float impactDamage(Vec3 relativeMotion) {
+        double speed = relativeMotion.length();
         double factor = Math.max(0.35D, Math.min(1.15D, speed / NORMAL_MAX_SPEED));
         return (float) (material().damage() * factor);
     }
@@ -447,14 +475,14 @@ public class BottleCapEntity extends Entity {
         if (target instanceof Player player && player.isCreative()) {
             return false;
         }
-        return this.ownerUuid == null || !this.ownerUuid.equals(target.getUUID());
+        return this.launcherUuid == null || !this.launcherUuid.equals(target.getUUID());
     }
 
-    private Entity ownerEntity() {
-        if (this.ownerUuid == null || !(level() instanceof ServerLevel serverLevel)) {
+    private Entity launcherEntity() {
+        if (this.launcherUuid == null || !(level() instanceof ServerLevel serverLevel)) {
             return null;
         }
-        return serverLevel.getPlayerByUUID(this.ownerUuid);
+        return serverLevel.getPlayerByUUID(this.launcherUuid);
     }
 
     /**
@@ -467,7 +495,7 @@ public class BottleCapEntity extends Entity {
             return;
         }
 
-        ServerPlayer serverPlayer = ownerEntity() instanceof ServerPlayer player ? player : null;
+        ServerPlayer serverPlayer = launcherEntity() instanceof ServerPlayer player ? player : null;
         boolean broken = stack.hurt(amount, level().random, serverPlayer);
         setStack(stack);
 
@@ -534,7 +562,7 @@ public class BottleCapEntity extends Entity {
         float clamped = Math.max(0.0F, Math.min(1.0F, power));
 
         this.bounceCount = 0;
-        this.ownerUuid = player.getUUID();
+        this.launcherUuid = player.getUUID();
         this.weaponLaunched = weaponThrow;
         setTilt(tilt);
 
@@ -589,7 +617,7 @@ public class BottleCapEntity extends Entity {
         float clamped = Math.max(0.0F, Math.min(1.0F, power));
 
         this.bounceCount = 0;
-        this.ownerUuid = player.getUUID();
+        this.launcherUuid = player.getUUID();
         this.weaponLaunched = weaponThrow;
         setTilt(tilt);
 
@@ -621,8 +649,8 @@ public class BottleCapEntity extends Entity {
         if (!(source.getEntity() instanceof Player attacker)) {
             return false;
         }
-        // 有主就只认主人
-        if (this.ownerUuid != null && !this.ownerUuid.equals(attacker.getUUID())) {
+        // 只认放置者：别人弹得再花，也得等放置者自己来收
+        if (this.placerUuid != null && !this.placerUuid.equals(attacker.getUUID())) {
             level().playSound(null, getX(), getY(), getZ(),
                     SoundEvents.ARMOR_EQUIP_IRON, SoundSource.NEUTRAL, 0.25F, 1.6F);
             return false;
@@ -645,9 +673,9 @@ public class BottleCapEntity extends Entity {
             return;
         }
         ItemStack dropped = stack.copy();
-        if (this.ownerUuid != null) {
-            // 只允许所有者拾取，见 ItemEntityOwnerMixin
-            dropped.getOrCreateTag().putUUID(OWNER_TAG, this.ownerUuid);
+        if (this.placerUuid != null) {
+            // 掉落物短暂只允许放置者拾取，见 ItemEntityOwnerMixin
+            dropped.getOrCreateTag().putUUID(OWNER_TAG, this.placerUuid);
         }
         ItemEntity itemEntity = new ItemEntity(level(), getX(), getY() + 0.2D, getZ(), dropped);
         itemEntity.setDefaultPickUpDelay();
