@@ -95,12 +95,12 @@ public final class PhysicsSelfTest {
         cap.launchFromClick(fake, 1.0F, false, 0.5F, 0.0F, 1.0F, 0.0F);
         for (int i = 0; i < 400; i++) {
             cap.tick();
-            if (!cap.isFlying() || cap.isRemoved() || cap.getZ() > PLATFORM) {
+            if (!cap.isInMotion() || cap.isRemoved() || cap.getZ() > PLATFORM) {
                 break;
             }
         }
         BottleCapMod.LOGGER.info("[phystest] {} -> distance={} state={}",
-                label, String.format("%.3f", cap.getZ() - startZ), cap.isFlying() ? "FLYING" : "PLACED");
+                label, String.format("%.3f", cap.getZ() - startZ), cap.isInMotion() ? "MOVING" : "REST");
         cap.discard();
     }
 
@@ -120,9 +120,9 @@ public final class PhysicsSelfTest {
         b.load(tag);
         double diff = b.getDeltaMovement().distanceTo(a.getDeltaMovement());
         BottleCapMod.LOGGER.info("[phystest] motion-roundtrip flying={} dMotion={} speed={} -> {}",
-                b.isFlying(), String.format("%.5f", diff),
+                b.isInMotion(), String.format("%.5f", diff),
                 String.format("%.3f", b.getDeltaMovement().length()),
-                (b.isFlying() && diff < 1.0E-6D) ? "OK" : "FAIL");
+                (b.isInMotion() && diff < 1.0E-6D) ? "OK" : "FAIL");
 
         // B. 飞行中再次弹射：反向再弹一次，状态必须仍是 FLYING 且方向真的反过来
         for (int i = 0; i < 3; i++) {
@@ -130,8 +130,8 @@ public final class PhysicsSelfTest {
         }
         a.launchFromClick(fake, 1.0F, false, 0.5F, 0.0F, -1.0F, 0.0F);
         BottleCapMod.LOGGER.info("[phystest] relaunch flying={} vz={} -> {}",
-                a.isFlying(), String.format("%.3f", a.getDeltaMovement().z),
-                (a.isFlying() && a.getDeltaMovement().z < -0.3D) ? "OK" : "FAIL");
+                a.isInMotion(), String.format("%.3f", a.getDeltaMovement().z),
+                (a.isInMotion() && a.getDeltaMovement().z < -0.3D) ? "OK" : "FAIL");
         a.discard();
 
         // C. 伤害：剑弹射打出伤害，空手弹射为 0
@@ -157,14 +157,14 @@ public final class PhysicsSelfTest {
         world.addFreshEntity(cap);
         cap.launchFromClick(fake, 1.0F, weapon, 0.5F, 0.0F, 1.0F, 0.0F);
         for (int i = 0; i < 60; i++) {
-            if (!cap.isFlying()) {
+            if (!cap.isInMotion()) {
                 break;
             }
             cap.tick();
         }
         float dealt = before - zombie.getHealth();
         BottleCapMod.LOGGER.info("[phystest] {} weapon={} -> damage={} state={}",
-                label, weapon, String.format("%.2f", dealt), cap.isFlying() ? "FLYING" : "PLACED");
+                label, weapon, String.format("%.2f", dealt), cap.isInMotion() ? "MOVING" : "REST");
         cap.discard();
         zombie.discard();
     }
@@ -213,10 +213,10 @@ public final class PhysicsSelfTest {
                         String.format("%.3f", com.oolongmen.bottlecapmod.physics.CapFriction.under(world, cap.getBoundingBox())),
                         String.format("%.3f", cap.getDeltaMovement().horizontalDistance()),
                         String.format("%.3f", cap.getDeltaMovement().y),
-                        cap.isFlying());
+                        cap.isInMotion());
             }
             maxY = Math.max(maxY, cap.getY());
-            if (!cap.isFlying()) {
+            if (!cap.isInMotion()) {
                 settleTick = i;
                 break;
             }
@@ -235,7 +235,7 @@ public final class PhysicsSelfTest {
                 String.format("%.3f", maxY - startY),
                 String.format("%.4f", launchDy),
                 settleTick,
-                cap.isFlying() ? "FLYING" : "PLACED");
+                cap.isInMotion() ? "MOVING" : "REST");
 
         cap.discard();
     }

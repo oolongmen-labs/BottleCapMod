@@ -66,11 +66,11 @@ public class BottleCapEntityRenderer extends EntityRenderer<BottleCapEntity> {
         }
 
         poseStack.pushPose();
-        if (entity.isPlaced()) {
-            // 平躺在地上，抬起 0.01 避免和地面 z-fighting
+        if (!entity.isInMotion()) {
+            // 静止（速度为零）：平躺在地上，抬起 0.01 避免和地面 z-fighting
             poseStack.translate(0.0D, 0.01D, 0.0D);
         } else {
-            // 飞行中：绕自身中心自转 + 固定倾角，一眼能看出是立体的
+            // 有速度：绕自身中心自转 + 固定倾角，一眼能看出是立体的
             poseStack.translate(0.0D, 0.18D + HEIGHT * 0.5D, 0.0D);
             poseStack.mulPose(Axis.YP.rotationDegrees((entity.tickCount + partialTick) * 22.0F));
             poseStack.mulPose(Axis.XP.rotationDegrees(35.0F));

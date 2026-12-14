@@ -42,18 +42,11 @@ import java.util.UUID;
  */
 public class BottleCapEntity extends Entity {
 
-    public static final byte STATE_PLACED = 0;
-    public static final byte STATE_FLYING = 1;
-
     /** 掉落物上的归属标记：只有写进去的那个玩家能捡。 */
     public static final String OWNER_TAG = "BottleCapOwner";
 
     private static final EntityDataAccessor<ItemStack> DATA_STACK =
             SynchedEntityData.defineId(BottleCapEntity.class, EntityDataSerializers.ITEM_STACK);
-    private static final EntityDataAccessor<Byte> DATA_STATE =
-            SynchedEntityData.defineId(BottleCapEntity.class, EntityDataSerializers.BYTE);
-    private static final EntityDataAccessor<Boolean> DATA_WEAPON =
-            SynchedEntityData.defineId(BottleCapEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Float> DATA_TILT =
             SynchedEntityData.defineId(BottleCapEntity.class, EntityDataSerializers.FLOAT);
 
@@ -70,7 +63,7 @@ public class BottleCapEntity extends Entity {
     /** 满蓄力的总位移里，靠地面摩擦压住的那部分占比（其余是起跳初期的空中段）。 */
     private static final double SLIDE_SHARE = 0.532D;
 
-    /** 低于这个速度就认为飞不动了，转为放置状态。 */
+    /** 低于这个速度就认为停下（不再消耗物理，也不做自转渲染）。 */
     private static final double REST_SPEED = 0.06D;
 
     /** 物理追踪开关：-Dbottlecap.phystrace=true 时逐 tick 打印碰撞细节。 */
@@ -100,6 +93,11 @@ public class BottleCapEntity extends Entity {
     private float accumulatedDamage;
     /** 弹射者兼所有者，用来豁免"不能打到自己"，也用来锁掉落物。 */
     private UUID ownerUuid;
+    /**
+     * 上一次弹射是不是手里拿着剑做的：只决定"能不能造成伤害"，纯服务端字段。
+     * 不放进同步数据——它不影响外观，也不该把瓶盖分成"两种东西"。
+     */
+    private boolean weaponLaunched;
 
     public BottleCapEntity(EntityType<?> type, Level level) {
         super(type, level);
@@ -112,8 +110,6 @@ public class BottleCapEntity extends Entity {
     @Override
     protected void defineSynchedData() {
         this.entityData.define(DATA_STACK, ItemStack.EMPTY);
-        this.entityData.define(DATA_STATE, STATE_PLACED);
-        this.entityData.define(DATA_WEAPON, false);
         this.entityData.define(DATA_TILT, 0.0F);
     }
 
@@ -125,25 +121,19 @@ public class BottleCapEntity extends Entity {
         this.entityData.set(DATA_STACK, stack);
     }
 
-    public byte state() {
-        return this.entityData.get(DATA_STATE);
+    /**
+     * 是否在运动：只有"速度是不是 0"这一个判据。
+     *
+     * <p>瓶盖没有"放置 / 飞行"两种状态——放下、飞行、落地静止都只是速度不同的同一个实体，
+     * 所以任何时刻都能被弹射，也不需要额外的状态字段去同步。
+     */
+    public boolean isInMotion() {
+        return getDeltaMovement().lengthSqr() > REST_SPEED * REST_SPEED;
     }
 
-    private void setState(byte state) {
-        this.entityData.set(DATA_STATE, state);
-    }
-
-    public boolean isPlaced() {
-        return state() == STATE_PLACED;
-    }
-
-    public boolean isFlying() {
-        return state() == STATE_FLYING;
-    }
-
-    /** 这次飞行是不是武器弹射（决定能不能造成伤害）。 */
+    /** 上一次弹射是不是剑弹射（决定能不能造成伤害）。 */
     public boolean isWeaponThrow() {
-        return this.entityData.get(DATA_WEAPON);
+        return this.weaponLaunched;
     }
 
     /** 蓄力时倾斜的量，-1..1，正值为向右手侧偏。 */
@@ -181,13 +171,12 @@ public class BottleCapEntity extends Entity {
         if (!stack.isEmpty()) {
             tag.put("Stack", stack.save(new CompoundTag()));
         }
-        tag.putByte("State", state());
         // 飞行中保存动量：服务端重启 / 退出重进后瓶盖继续按原速度和方向飞。
         Vec3 motion = getDeltaMovement();
         tag.putDouble("MotionX", motion.x);
         tag.putDouble("MotionY", motion.y);
         tag.putDouble("MotionZ", motion.z);
-        tag.putBoolean("WeaponThrow", isWeaponThrow());
+        tag.putBoolean("WeaponThrow", this.weaponLaunched);
         tag.putFloat("Tilt", tilt());
         tag.putInt("Bounces", this.bounceCount);
         tag.putFloat("DamageAccum", this.accumulatedDamage);
@@ -201,11 +190,10 @@ public class BottleCapEntity extends Entity {
         if (tag.contains("Stack")) {
             setStack(ItemStack.of(tag.getCompound("Stack")));
         }
-        setState(tag.getByte("State"));
-        if (isFlying() && tag.contains("MotionX")) {
+        if (tag.contains("MotionX")) {
             setDeltaMovement(tag.getDouble("MotionX"), tag.getDouble("MotionY"), tag.getDouble("MotionZ"));
         }
-        this.entityData.set(DATA_WEAPON, tag.getBoolean("WeaponThrow"));
+        this.weaponLaunched = tag.getBoolean("WeaponThrow");
         setTilt(tag.getFloat("Tilt"));
         this.bounceCount = tag.getInt("Bounces");
         this.accumulatedDamage = tag.getFloat("DamageAccum");
@@ -219,7 +207,8 @@ public class BottleCapEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        if (isFlying()) {
+        // 统一模型：只要有速度就跑物理；速度归零就自然停下，没有状态切换。
+        if (isInMotion()) {
             tickFlight();
         }
     }
@@ -404,7 +393,6 @@ public class BottleCapEntity extends Entity {
             if (!level().isClientSide) {
                 Vec3 push = normal.scale(Math.abs(dot) * CAP_TRANSFER);
                 cap.setDeltaMovement(cap.getDeltaMovement().add(push.x, 0.12D, push.z));
-                cap.setState(STATE_FLYING);
                 cap.bounceCount = 0;
                 if (cap.ownerUuid == null) {
                     cap.ownerUuid = this.ownerUuid;
@@ -489,12 +477,12 @@ public class BottleCapEntity extends Entity {
         }
     }
 
+    /** 停下来：清速度、清倾斜、清掉剑弹射标记（之后不再造成伤害）。 */
     private void settle() {
-        setState(STATE_PLACED);
         setDeltaMovement(Vec3.ZERO);
         this.bounceCount = 0;
         setTilt(0.0F);
-        this.entityData.set(DATA_WEAPON, false);
+        this.weaponLaunched = false;
     }
 
     // ---------------------------------------------------------------- 交互
@@ -545,10 +533,9 @@ public class BottleCapEntity extends Entity {
                                 float hitY, float dirX, float dirZ, float tilt) {
         float clamped = Math.max(0.0F, Math.min(1.0F, power));
 
-        setState(STATE_FLYING);
         this.bounceCount = 0;
         this.ownerUuid = player.getUUID();
-        this.entityData.set(DATA_WEAPON, weaponThrow);
+        this.weaponLaunched = weaponThrow;
         setTilt(tilt);
 
         double min = weaponThrow ? WEAPON_MIN_SPEED : NORMAL_MIN_SPEED;
@@ -601,10 +588,9 @@ public class BottleCapEntity extends Entity {
     public void launch(Player player, float power, boolean weaponThrow, float hitY, float tilt) {
         float clamped = Math.max(0.0F, Math.min(1.0F, power));
 
-        setState(STATE_FLYING);
         this.bounceCount = 0;
         this.ownerUuid = player.getUUID();
-        this.entityData.set(DATA_WEAPON, weaponThrow);
+        this.weaponLaunched = weaponThrow;
         setTilt(tilt);
 
         double min = weaponThrow ? WEAPON_MIN_SPEED : NORMAL_MIN_SPEED;
@@ -691,7 +677,6 @@ public class BottleCapEntity extends Entity {
         BottleCapEntity cap = new BottleCapEntity(ModEntities.BOTTLE_CAP, level);
         cap.setStack(stack);
         cap.setPos(pos);
-        cap.setState(STATE_PLACED);
         return cap;
     }
 }
