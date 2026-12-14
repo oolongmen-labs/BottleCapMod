@@ -129,7 +129,7 @@ MIT，见 `LICENSE`。可以自由使用、修改、分发，包括商用，保�
 - **修飞行 bug（重要）**：`BottleCapEntity#tickFlight` 在未命中方块的路径上只 `setPos(to)`、**漏了 `setDeltaMovement(motion)`**，重力与阻力算完就被丢弃，速度永不衰减——表现为「空手极短蓄力点地上瓶盖侧面，水平动量极小却一路向上飞，到一定高度后消失」。补上写回后 `phystest` 五个场景 `maxRise` 由 5.3～9.3 降到 1.0～1.4，全部落地静止（`floating=false`）。
 - **新增 `phystest` 自检**：`-Dbottlecap.phystest=true`，y=100 石台上跑 5 组力度/点击高度/俯仰角，打印 `maxRise` / `settleTick` / `floating`；开关已写入 `docs/BUILD.md` 3 与 `docs/COMMANDS.md` 5。
 - **语言文件补全**：新增 `entity.bottlecapmod.bottle_cap`、`block.bottlecapmod.terrain_block`（`docs/TERRAIN.md` 里「语言键故意不补」的旧约定同步撤掉），中英各 113 键、键集合一致。
-- **命令反馈键化**：`BoxCommand` / `CapCommand` 的 `Component.literal` 中英双语长串全部改为 `Component.translatable("bottlecapmod.command.*")`，客户端按自己的语言显示；新增 14 个 `bottlecapmod.command.*` 键。
+- **命令反馈键化**：`BoxCommand` / `CapCommand` 的 `Component.literal` 中英双语长串全部改为 `Component.translatable("bottlecapmod.command.*")`，客户端按自己的语言显示；新增 12 个 `bottlecapmod.command.*` 键（实体名、地形方块名另计）。
 - 同步 `docs/CAPS.md` 3、`docs/STATUS.md`（弹射链路新增「每 tick 速度写回 ✅」、P0/P1 项尺寸与落地项）、`docs/COMMANDS.md` 5、`docs/TERRAIN.md` 4。
 - **jar 入库**：本次推送带 `build/libs/bottlecapmod-1.0.0.jar`（本机 JDK 25 构建）。
 

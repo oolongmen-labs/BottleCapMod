@@ -97,5 +97,19 @@
   "bottlecapmod.terrain.textbook": "Textbook",
   "bottlecapmod.terrain.workbook": "Workbook",
   "bottlecapmod.terrain.pencil_case": "Pencil Case",
-  "bottlecapmod.terrain.moonlight_box": "Moonlight Box"
+  "bottlecapmod.terrain.moonlight_box": "Moonlight Box",
+  "entity.bottlecapmod.bottle_cap": "Bottle Cap",
+  "block.bottlecapmod.terrain_block": "Field Terrain Block",
+  "bottlecapmod.command.no_box": "No moonlight box in hand",
+  "bottlecapmod.command.box_open": "Opened moonlight box for %s (capacity %s, %s rows)",
+  "bottlecapmod.command.box_dump": "Capacity %s, %s rows, %s stored",
+  "bottlecapmod.command.dump_entry": "  [%s] %s",
+  "bottlecapmod.command.box_put": "Stored %s, now %s/%s",
+  "bottlecapmod.command.slot_empty": "Slot %s is empty",
+  "bottlecapmod.command.box_take": "Took %s, now %s/%s",
+  "bottlecapmod.command.box_moveall": "Emptied %s, box now %s/%s",
+  "bottlecapmod.command.not_cap": "Main hand is not a bottle cap",
+  "bottlecapmod.command.none": "none",
+  "bottlecapmod.command.cap_info": "material %s, tag %s, source %s, resolved %s",
+  "bottlecapmod.command.cap_name": "shown name %s"
 }

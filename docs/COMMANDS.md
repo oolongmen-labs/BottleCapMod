@@ -127,13 +127,16 @@
 
 ## 5. 服务端自检（启动参数，不是游戏内命令）
 
-三条自检走 JVM 属性、跑完自动关服，详见 `docs/BUILD.md` 3：
+四条自检走 JVM 属性、跑完自动关服，详见 `docs/BUILD.md` 3：
 
 ```bash
 JAVA_TOOL_OPTIONS="-Dbottlecap.boxtest=true"     ./gradlew runServer
 JAVA_TOOL_OPTIONS="-Dbottlecap.captest=true"     ./gradlew runServer
 JAVA_TOOL_OPTIONS="-Dbottlecap.terraintest=true" ./gradlew runServer
+JAVA_TOOL_OPTIONS="-Dbottlecap.phystest=true"     ./gradlew runServer
 ```
+
+**命令反馈文案**（2026-12-14 起）全部走 lang 键 `bottlecapmod.command.*`，客户端按自己的语言显示，不再拼中英双语长串；键位于 `assets/bottlecapmod/lang/{zh_cn,en_us}.json`。
 
 `boxtest` 就是把这 5 条 `box` 命令按「空手拒绝 → 存入 → 装满即拒 → 跨级拒绝 → 取指定槽位 → 倒空 → 扩容搬 NBT」的顺序跑一遍。
 

@@ -68,6 +68,11 @@ public class BottleCapEntity extends Entity {
     /** 低于这个速度就认为飞不动了，转为放置状态。 */
     private static final double REST_SPEED = 0.06D;
 
+    /** 物理追踪开关：-Dbottlecap.phystrace=true 时逐 tick 打印碰撞细节。 */
+    private static final boolean TRACE = Boolean.getBoolean("bottlecap.phystrace");
+    private static final org.slf4j.Logger LOGGER =
+            org.slf4j.LoggerFactory.getLogger("bottlecapmod");
+
     private static final double NORMAL_MIN_SPEED = 0.35D;
     private static final double NORMAL_MAX_SPEED = 1.15D;
     private static final double WEAPON_MIN_SPEED = 0.70D;
@@ -229,12 +234,19 @@ public class BottleCapEntity extends Entity {
 
         BlockHitResult blockHit = level().clip(new ClipContext(
                 from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        if (TRACE) {
+            LOGGER.info("[phystrace] from={} to={} hit={} dir={} at={}", from, to,
+                    blockHit.getType(), blockHit.getDirection(), blockHit.getLocation());
+        }
         if (blockHit.getType() != HitResult.Type.MISS) {
             onBlockHit(blockHit, motion);
             return;
         }
 
         setPos(to);
+        // 关键：把本 tick 结算过的速度写回去，否则重力与阻力只作用一帧，
+        // 瓶盖会以恒定速度无限飞（表现为"一直向上飞，到一定高度后消失"）。
+        setDeltaMovement(motion);
         handleEntityHits(motion);
     }
 
@@ -257,6 +269,10 @@ public class BottleCapEntity extends Entity {
         double keep = material().bounceKeep();
         reflected = new Vec3(reflected.x * keep, reflected.y * 0.85D, reflected.z * keep);
 
+        if (TRACE) {
+            LOGGER.info("[phystrace] reflect dot={} normal={} motion={} reflected={} bounces={}",
+                    dot, normal, motion, reflected, this.bounceCount);
+        }
         this.bounceCount++;
         if (this.bounceCount > material().maxBounces() || reflected.length() < REST_SPEED) {
             settle();

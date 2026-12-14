@@ -18,6 +18,8 @@ import net.minecraft.world.item.ItemStack;
  *
  * <p>和玩家看到的物品名走同一段读取逻辑（{@link CapSourceTag} + {@link CapTagSource}
  * + {@link BottleCapItem#getName}），所以这里打印出来的显示名就是玩家在背包里看到的那个。
+ *
+ * <p>反馈全部走 {@link Component#translatable}，文案在 lang 文件里。
  */
 public final class CapCommand {
 
@@ -34,8 +36,7 @@ public final class CapCommand {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         ItemStack stack = player.getMainHandItem();
         if (!(stack.getItem() instanceof BottleCapItem capItem)) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "主手不是瓶盖 / Main hand is not a bottle cap"));
+            ctx.getSource().sendFailure(Component.translatable("bottlecapmod.command.not_cap"));
             return 0;
         }
 
@@ -46,15 +47,17 @@ public final class CapCommand {
                 ? CapTagSource.displayName(raw)
                 : CapTagSource.sourceMod(material);
 
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "材质 " + material.key() + "，标签 " + tag + "，NBT 来源 "
-                        + (raw == null ? "无" : raw) + "，解析 " + (resolved == null ? "无" : resolved)
-                        + " / material " + material.key() + ", tag " + tag + ", source "
-                        + (raw == null ? "none" : raw) + ", resolved "
-                        + (resolved == null ? "none" : resolved)), false);
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "显示名 " + stack.getHoverName().getString()
-                        + " / shown name " + stack.getHoverName().getString()), false);
+        Component rawText = raw == null
+                ? Component.translatable("bottlecapmod.command.none")
+                : Component.literal(raw);
+        Component resolvedText = resolved == null
+                ? Component.translatable("bottlecapmod.command.none")
+                : Component.literal(resolved);
+
+        ctx.getSource().sendSuccess(() -> Component.translatable("bottlecapmod.command.cap_info",
+                Component.literal(material.key()), Component.literal(tag), rawText, resolvedText), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("bottlecapmod.command.cap_name",
+                stack.getHoverName()), false);
         return 1;
     }
 }

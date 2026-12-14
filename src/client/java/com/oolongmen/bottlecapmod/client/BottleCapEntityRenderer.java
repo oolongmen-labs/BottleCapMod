@@ -22,7 +22,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 瓶盖实体的渲染：一个长方体，长 0.25 格、宽 0.25 格、高 0.125 格（高 = 长的一半）。
+ * 瓶盖实体的渲染：一个长方体，长 0.2 格、宽 0.2 格、高 0.1 格（高 = 长的一半）。
  *
  * 之前是直径 0.5、高 0.25 的八棱柱；现在整体缩到一半，并且把八棱柱换成真正的六面体，
  * 飞行自转时能看到清楚的棱边。
@@ -36,11 +36,11 @@ import java.util.Map;
 public class BottleCapEntityRenderer extends EntityRenderer<BottleCapEntity> {
 
     /** 长（X 向）的一半，格。 */
-    private static final float HALF_LENGTH = 0.125F;
+    private static final float HALF_LENGTH = 0.1F;
     /** 宽（Z 向）的一半，格。 */
-    private static final float HALF_WIDTH = 0.125F;
+    private static final float HALF_WIDTH = 0.1F;
     /** 高（Y 向），格：等于长的一半。 */
-    private static final float HEIGHT = 0.125F;
+    private static final float HEIGHT = 0.1F;
     /** 贴图里圆盘的 1 像素边距（23 张瓶盖贴图的 alpha 包围盒都是 1..15）。 */
     private static final float UV_MARGIN = 1.0F / 16.0F;
     /** 侧面取样用的横向条带（贴图行区间，单位像素）。 */

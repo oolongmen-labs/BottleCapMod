@@ -34,7 +34,7 @@
 
 ## 4. 数据结构
 
-方块 `terrain_block` 是技术方块（**没有对应物品**，只在 F3 里能看到 `bottlecapmod:terrain_block`，语言键也故意不补）：
+方块 `terrain_block` 是技术方块（**没有对应物品**，只在 F3 里能看到 `bottlecapmod:terrain_block`；2026-12-14 起补了 `block.bottlecapmod.terrain_block` 中英双语键，保证所有方块在 F3 / 命令提示里都不露原始键）：
 
 | 键 | 说明 |
 | --- | --- |

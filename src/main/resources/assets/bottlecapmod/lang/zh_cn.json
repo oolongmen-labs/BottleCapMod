@@ -97,5 +97,19 @@
   "bottlecapmod.terrain.textbook": "课本",
   "bottlecapmod.terrain.workbook": "练习册",
   "bottlecapmod.terrain.pencil_case": "笔袋",
-  "bottlecapmod.terrain.moonlight_box": "月光宝盒"
+  "bottlecapmod.terrain.moonlight_box": "月光宝盒",
+  "entity.bottlecapmod.bottle_cap": "瓶盖",
+  "block.bottlecapmod.terrain_block": "场地地形",
+  "bottlecapmod.command.no_box": "手上没有月光宝盒",
+  "bottlecapmod.command.box_open": "已为 %s 打开月光宝盒界面（容量 %s，行数 %s）",
+  "bottlecapmod.command.box_dump": "容量 %s / %s 行，已存 %s 枚",
+  "bottlecapmod.command.dump_entry": "  [%s] %s",
+  "bottlecapmod.command.box_put": "存入 %s 枚，当前 %s/%s",
+  "bottlecapmod.command.slot_empty": "槽位 %s 是空的",
+  "bottlecapmod.command.box_take": "取出 %s 枚，当前 %s/%s",
+  "bottlecapmod.command.box_moveall": "倒出 %s 枚，盒子剩 %s/%s",
+  "bottlecapmod.command.not_cap": "主手不是瓶盖",
+  "bottlecapmod.command.none": "无",
+  "bottlecapmod.command.cap_info": "材质 %s，标签 %s，NBT 来源 %s，解析 %s",
+  "bottlecapmod.command.cap_name": "显示名 %s"
 }

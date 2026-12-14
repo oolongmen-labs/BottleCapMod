@@ -35,15 +35,16 @@ JAVA_HOME=/path/to/jdk25 ./gradlew build --offline --no-daemon
 
 ## 3. 自检
 
-三个开关都是 `JAVA_TOOL_OPTIONS` 系统属性，跑完**自动关服**（`SelfTestExit`），避免残留进程占 Gradle 缓存锁：
+四个开关都是 `JAVA_TOOL_OPTIONS` 系统属性，跑完**自动关服**（`SelfTestExit`），避免残留进程占 Gradle 缓存锁：
 
 ```bash
 JAVA_TOOL_OPTIONS="-Dbottlecap.boxtest=true"     ./gradlew runServer
 JAVA_TOOL_OPTIONS="-Dbottlecap.captest=true"     ./gradlew runServer
 JAVA_TOOL_OPTIONS="-Dbottlecap.terraintest=true" ./gradlew runServer
+JAVA_TOOL_OPTIONS="-Dbottlecap.phystest=true"     ./gradlew runServer
 ```
 
-日志前缀分别是 `[boxtest]` / `[captest]` / `[terraintest]`。前两者逐项 `PASS`/`FAIL` 并以失败计数收尾；地形自检只打印 `result=SUCCESS/FAIL`、`Parts` 明细与容量对齐结果，**不做断言**。
+日志前缀分别是 `[boxtest]` / `[captest]` / `[terraintest]` / `[phystest]`。`phystest` 在 y=100 石台上跑 5 个力度/点击高度/俯仰角组合，打印 `maxRise`、`settleTick`、`floating`，用来验证重力与阻力真的每 tick 写回速度。前两者逐项 `PASS`/`FAIL` 并以失败计数收尾；地形自检只打印 `result=SUCCESS/FAIL`、`Parts` 明细与容量对齐结果，**不做断言**。
 
 ## 4. 常见坑
 
