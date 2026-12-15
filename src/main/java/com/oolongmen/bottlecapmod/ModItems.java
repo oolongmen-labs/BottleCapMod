@@ -113,8 +113,12 @@ public final class ModItems {
                 BottleCapMod.LOGGER.info("Skipping {}: its cap material is not available", tier.boxId());
                 continue;
             }
-            BOXES.put(tier, register(tier.boxId(),
-                    new MoonlightBoxItem(tier, new Item.Properties().stacksTo(1))));
+            Item.Properties boxProperties = new Item.Properties().stacksTo(1);
+            if (tier.material() == CapMaterial.NETHERITE) {
+                // 下界合金月光宝盒同样不怕岩浆
+                boxProperties = boxProperties.fireResistant();
+            }
+            BOXES.put(tier, register(tier.boxId(), new MoonlightBoxItem(tier, boxProperties)));
         }
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, BottleCapMod.id("moonlight_boxes"), BOX_TAB);
 

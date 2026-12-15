@@ -84,6 +84,11 @@ public record BottleCapThrowPayload(int entityId, float power, float hitY,
             return;
         }
 
+        // 带忠诚的瓶盖只让放置者弹
+        if (!cap.acceptsLaunchFrom(player)) {
+            return;
+        }
+
         ItemStack main = player.getMainHandItem();
         ItemStack off = player.getOffhandItem();
         boolean weaponThrow = main.is(ItemTags.SWORDS) || off.is(ItemTags.SWORDS);

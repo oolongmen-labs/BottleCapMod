@@ -10,8 +10,10 @@ import java.util.UUID;
 /**
  * 玩家会话相关的瓶盖处理。
  *
- * <p>玩家下线时，他弹出去、还在飞的瓶盖一起消失——否则他退了服，瓶盖还在世界里穿墙乱撞、
- * 甚至替他打人。已经落地静止的瓶盖不受影响（那是他放下的东西，不是飞行物）。
+ * <p>玩家下线时，**他放置的**所有瓶盖一起消失。
+ *
+ * <p>判断依据是放置者而不是弹射者：别人把你的瓶盖弹飞之后退出游戏，不应该连累你的瓶盖；
+ * 你自己退出，那就把你放下的（包括别人正在弹的）一起收走。
  */
 public final class CapSessionEvents {
 
@@ -24,8 +26,7 @@ public final class CapSessionEvents {
             for (ServerLevel level : server.getAllLevels()) {
                 for (Entity entity : level.getAllEntities()) {
                     if (entity instanceof BottleCapEntity cap
-                            && id.equals(cap.launcherUuid())
-                            && cap.isInMotion()) {
+                            && id.equals(cap.placerUuid())) {
                         cap.discard();
                     }
                 }

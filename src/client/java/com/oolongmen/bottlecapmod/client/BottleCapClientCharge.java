@@ -104,6 +104,10 @@ public final class BottleCapClientCharge {
     private static void begin(Minecraft client) {
         if (client.hitResult instanceof EntityHitResult entityHit
                 && entityHit.getEntity() instanceof BottleCapEntity cap) {
+            // 带忠诚的瓶盖别人弹不了：连蓄力条都不该搅动
+            if (client.player != null && !cap.acceptsLaunchFrom(client.player)) {
+                return;
+            }
             mode = Mode.ENTITY;
             targetId = cap.getId();
             hitY = relativeY(entityHit, cap);

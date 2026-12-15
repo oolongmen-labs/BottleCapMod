@@ -4,7 +4,8 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "ItemCraftingRemainderMixin",
-    "ItemEntityOwnerMixin"
+    "ItemEntityOwnerMixin",
+    "LoyaltyEnchantMixin"
   ],
   "injectors": {
     "defaultRequire": 1

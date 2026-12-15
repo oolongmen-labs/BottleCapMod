@@ -169,6 +169,23 @@ public class BottleCapEntity extends Entity {
         this.launcherUuid = uuid;
     }
 
+    /**
+     * 这个玩家能不能弹这枚瓶盖。
+     *
+     * <p>带「忠诚」的瓶盖只认放置者——别人弹不了，但也不会自己飞回来（跟三叉戟不同）。
+     * 没被放置过的瓶盖实体没有放置者（物品栏里的物品本来就不带这个数据），不受限制。
+     */
+    public boolean acceptsLaunchFrom(Player player) {
+        if (this.placerUuid == null) {
+            return true;
+        }
+        ItemStack stack = getStack();
+        boolean loyal = !stack.isEmpty()
+                && net.minecraft.world.item.enchantment.EnchantmentHelper
+                        .getItemEnchantmentLevel(net.minecraft.world.item.enchantment.Enchantments.LOYALTY, stack) > 0;
+        return !loyal || this.placerUuid.equals(player.getUUID());
+    }
+
     /** 当前瓶盖的材质；物品不正常时退回塑料，保证不崩。 */
     public CapMaterial material() {
         return getStack().getItem() instanceof BottleCapItem cap ? cap.material() : CapMaterial.PLASTIC;

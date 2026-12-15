@@ -27,8 +27,20 @@ public class BottleCapItem extends Item {
     private final CapMaterial material;
 
     public BottleCapItem(CapMaterial material) {
-        super(new Item.Properties().durability(material.durability()));
+        super(properties(material));
         this.material = material;
+    }
+
+    /** 下界合金瓶盖和原版下界合金一样不怕岩浆：掉在地上不会被烧掉。 */
+    private static Item.Properties properties(CapMaterial material) {
+        Item.Properties properties = new Item.Properties().durability(material.durability());
+        return material == CapMaterial.NETHERITE ? properties.fireResistant() : properties;
+    }
+
+    /** 附魔台要给得出魔咒，必须有附魔能力值；和普通工具一个量级。 */
+    @Override
+    public int getEnchantmentValue() {
+        return 12;
     }
 
     public CapMaterial material() {

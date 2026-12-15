@@ -7,15 +7,19 @@ import com.oolongmen.bottlecapmod.ModEntities;
 import com.oolongmen.bottlecapmod.ModItems;
 import com.oolongmen.bottlecapmod.entity.BottleCapEntity;
 import com.oolongmen.bottlecapmod.item.CapMaterial;
+import com.oolongmen.bottlecapmod.item.MoonlightBoxTier;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -151,6 +155,34 @@ public final class PhysicsSelfTest {
         boolean allowed = p.hurt(world.damageSources().playerAttack(fake), 100.0F) && p.isRemoved();
         BottleCapMod.LOGGER.info("[phystest] placer-lock 他人击打被拒={} 放置者击落={} -> {}",
                 blocked, allowed, (blocked && allowed) ? "OK" : "FAIL");
+
+        // E. 忠诚：带忠诚的瓶盖只认放置者；没放过的不限制
+        ItemStack loyalStack = new ItemStack(ModItems.cap(CapMaterial.COPPER));
+        loyalStack.enchant(Enchantments.LOYALTY, 1);
+        BottleCapEntity loyal = new BottleCapEntity(ModEntities.BOTTLE_CAP, world);
+        loyal.setStack(loyalStack);
+        loyal.setPlacer(fake.getUUID());
+        boolean onlyPlacer = loyal.acceptsLaunchFrom(fake) && !loyal.acceptsLaunchFrom(other);
+        ItemStack plainStack = new ItemStack(ModItems.cap(CapMaterial.COPPER));
+        BottleCapEntity unbound = new BottleCapEntity(ModEntities.BOTTLE_CAP, world);
+        unbound.setStack(loyalStack.copy());
+        boolean unboundOk = unbound.acceptsLaunchFrom(other);
+        BottleCapEntity noLoyalty = new BottleCapEntity(ModEntities.BOTTLE_CAP, world);
+        noLoyalty.setStack(plainStack);
+        noLoyalty.setPlacer(fake.getUUID());
+        boolean plainOk = noLoyalty.acceptsLaunchFrom(other);
+        BottleCapMod.LOGGER.info("[phystest] loyalty 只认放置者={} 无归属放行={} 无忠诚放行={} -> {}",
+                onlyPlacer, unboundOk, plainOk, (onlyPlacer && unboundOk && plainOk) ? "OK" : "FAIL");
+
+        // F. 下界合金防火 + 金瓶盖进猪灵偏爱标签
+        ItemStack netherite = new ItemStack(ModItems.cap(CapMaterial.NETHERITE));
+        ItemStack netheriteBox = new ItemStack(ModItems.boxItem(MoonlightBoxTier.NETHERITE));
+        ItemStack gold = new ItemStack(ModItems.cap(CapMaterial.GOLD));
+        boolean fireSafe = netherite.getItem().isFireResistant() && (netheriteBox.isEmpty() || netheriteBox.getItem().isFireResistant());
+        boolean piglinLoved = gold.is(ItemTags.PIGLIN_LOVED);
+        BottleCapMod.LOGGER.info("[phystest] netherite-fire={} box-fire={} piglin-loved={} -> {}",
+                netherite.getItem().isFireResistant(), netheriteBox.isEmpty() ? "n/a" : netheriteBox.getItem().isFireResistant(),
+                piglinLoved, (fireSafe && piglinLoved) ? "OK" : "FAIL");
     }
 
     private static void damageProbe(ServerLevel world, ServerPlayer fake, String label,
