@@ -22,6 +22,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.UUID;
@@ -85,6 +86,7 @@ public final class PhysicsSelfTest {
         probeMaterial(world, fake, "cap-copper", CapMaterial.COPPER);
         probeMaterial(world, fake, "cap-gold", CapMaterial.GOLD);
 
+        targetProbe(world, fake);
         extraChecks(server, world, fake);
     }
 
@@ -219,6 +221,29 @@ public final class PhysicsSelfTest {
                 cap.isInMotion() ? "MOVING" : "REST");
         cap.discard();
         zombie.discard();
+    }
+
+    /** 标靶：瓶盖命中后应该点亮红石，强度随命中位置变化。 */
+    private static void targetProbe(ServerLevel world, ServerPlayer fake) {
+        clearPlatform(world, Blocks.GRASS_BLOCK);
+        BlockPos pos = new BlockPos(0, 100, 6);
+        world.setBlockAndUpdate(pos, Blocks.TARGET.defaultBlockState());
+        int power = 0;
+        BottleCapEntity cap = new BottleCapEntity(ModEntities.BOTTLE_CAP, world);
+        cap.setStack(new ItemStack(ModItems.cap(CapMaterial.COPPER)));
+        cap.setPos(0.5D, 100.05D, 0.5D);
+        cap.setPlacer(fake.getUUID());
+        world.addFreshEntity(cap);
+        cap.launchFromClick(fake, 1.0F, false, 0.5F, 0.0F, 1.0F, 0.0F);
+        for (int i = 0; i < 80; i++) {
+            cap.tick();
+            power = Math.max(power, world.getBlockState(pos).getValue(BlockStateProperties.POWER));
+            if (power > 0 || !cap.isInMotion()) {
+                break;
+            }
+        }
+        BottleCapMod.LOGGER.info("[phystest] target-block power={} -> {}", power, power > 0 ? "OK" : "FAIL");
+        cap.discard();
     }
 
     private static void clearPlatform(ServerLevel world, Block floor) {

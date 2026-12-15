@@ -40,7 +40,7 @@ import java.util.UUID;
  * 物理在两个端都跑（和原版弹射物一样）：客户端预测位移，服务端权威结算。
  * 只有伤害、掉落、扣耐久这类改世界的操作限在服务端。
  */
-public class BottleCapEntity extends Entity {
+public class BottleCapEntity extends net.minecraft.world.entity.projectile.Projectile {
 
     /** 掉落物上的归属标记：只有写进去的那个玩家能捡。 */
     public static final String OWNER_TAG = "BottleCapOwner";
@@ -107,9 +107,11 @@ public class BottleCapEntity extends Entity {
      */
     private boolean weaponLaunched;
 
-    public BottleCapEntity(EntityType<?> type, Level level) {
+    public BottleCapEntity(EntityType<? extends net.minecraft.world.entity.projectile.Projectile> type, Level level) {
+        // 继承 Projectile（而不是裸 Entity）：方块的 onProjectileHit 系列钩子、投掷物震动事件
+        // 都要求 Projectile 参数，这样"标靶、钟、蜡烛、TNT、紫颂花"等等才能按原版弹射物反应。
         super(type, level);
-        // 自己算碰撞，禁掉原版的物理与碰撞挤压
+        // 物理与碰撞仍然自己算，禁掉原版的物理与碰撞挤压
         this.noPhysics = true;
     }
 
@@ -314,6 +316,19 @@ public class BottleCapEntity extends Entity {
                 hit.getDirection().getStepY(),
                 hit.getDirection().getStepZ());
         setPos(hit.getLocation().add(normal.scale(0.02D)));
+
+        // 原版弹射物的方块交互：标靶计强度、钟被敲响、蜡烛/营火被点燃、TNT 被引爆、
+        // 紫颂花被打掉、避雷针/紫水晶/大垂滴叶等各自的反应。
+        net.minecraft.world.level.block.state.BlockState hitState =
+                level().getBlockState(hit.getBlockPos());
+        if (!hitState.isAir()) {
+            hitState.onProjectileHit(level(), hitState, hit, this);
+            if (!level().isClientSide) {
+                // 给幽匿感测体留振动信号（原版箭落地同样会发）
+                level().gameEvent(net.minecraft.world.level.gameevent.GameEvent.PROJECTILE_LAND,
+                        hit.getBlockPos(), net.minecraft.world.level.gameevent.GameEvent.Context.of(this));
+            }
+        }
 
         // 贴地滑行：从上方落到方块顶面且下落很轻时，不算一次反弹，
         // 直接压平竖直速度、保留水平动量继续滑——摩擦由底面方块决定。
