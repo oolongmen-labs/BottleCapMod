@@ -1,5 +1,7 @@
 package com.oolongmen.bottlecapmod.enchant;
 
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.world.item.enchantment.Enchantment;
 import com.oolongmen.bottlecapmod.item.ModEnchantments;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
@@ -17,15 +19,27 @@ public final class Everlasting {
     /** 物品 NBT 键：1 = 已触发过、正在等待修复。 */
     public static final String TAG_LOCK = "EverlastingLocked";
 
+    /**
+     * 「永存」的锁定逻辑是否由钢云纪元：生存代劳。
+     *
+     * <p>它存在时魔咒也由它注册，{@code ItemStackHurtMixin} / {@code ItemStackLockMixin} 全部让位，
+     * 否则说明行会加两遍、锁定动作会跑两次。
+     */
+    public static final boolean EXTERNAL_IMPLEMENTATION = ModEnchantments.providedExternally();
+
     private Everlasting() {
     }
 
     /** 物品是否带「永存」。 */
     public static boolean has(ItemStack stack) {
-        if (stack.isEmpty() || ModEnchantments.EVERLASTING == null) {
+        if (stack.isEmpty()) {
             return false;
         }
-        return EnchantmentHelper.getItemEnchantmentLevel(ModEnchantments.EVERLASTING, stack) > 0;
+        Enchantment enchantment = ModEnchantments.everlasting();
+        if (enchantment == null) {
+            return false;
+        }
+        return EnchantmentHelper.getItemEnchantmentLevel(enchantment, stack) > 0;
     }
 
     /** 是否处于锁定（不能用）状态；耐久回升到 1/3 时会当场解锁并清掉标记。 */

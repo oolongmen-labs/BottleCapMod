@@ -199,13 +199,13 @@ public final class PhysicsSelfTest {
                 minDurability, maxDurability);
 
         // E3. 永存：可附魔（除鞘翅）、耐久耗尽时钉在 1 点并锁定、修到 1/3 解锁
-        boolean everOk = com.oolongmen.bottlecapmod.item.ModEnchantments.EVERLASTING != null
-                && com.oolongmen.bottlecapmod.item.ModEnchantments.EVERLASTING
+        boolean everOk = com.oolongmen.bottlecapmod.item.ModEnchantments.everlasting() != null
+                && com.oolongmen.bottlecapmod.item.ModEnchantments.everlasting()
                         .canEnchant(new ItemStack(ModItems.cap(CapMaterial.IRON)))
-                && !com.oolongmen.bottlecapmod.item.ModEnchantments.EVERLASTING
+                && !com.oolongmen.bottlecapmod.item.ModEnchantments.everlasting()
                         .canEnchant(new ItemStack(Items.ELYTRA));
         ItemStack ever = new ItemStack(ModItems.cap(CapMaterial.IRON));
-        ever.enchant(com.oolongmen.bottlecapmod.item.ModEnchantments.EVERLASTING, 1);
+        ever.enchant(com.oolongmen.bottlecapmod.item.ModEnchantments.everlasting(), 1);
         ever.setDamageValue(ever.getMaxDamage() - 1);
         boolean wouldBreak = ever.hurt(5, world.random, fake);
         boolean locked = com.oolongmen.bottlecapmod.enchant.Everlasting.isLocked(ever);

@@ -21,7 +21,7 @@ public abstract class ItemStackHurtMixin {
     @Inject(method = "hurt", at = @At("RETURN"), cancellable = true)
     private void bottlecapmod$everlastingStopBreak(int amount, RandomSource random, ServerPlayer player,
                                                    CallbackInfoReturnable<Boolean> cir) {
-        if (!cir.getReturnValueZ()) {
+        if (Everlasting.EXTERNAL_IMPLEMENTATION || !cir.getReturnValueZ()) {
             return;
         }
         ItemStack self = (ItemStack) (Object) this;

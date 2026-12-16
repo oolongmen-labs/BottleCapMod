@@ -41,6 +41,16 @@ public class EverlastingEnchantment extends Enchantment {
         return true;
     }
 
+    /**
+     * 诅咒魔咒：砂轮不会把它洗掉。
+     *
+     * <p>否则玩家把物品丢进砂轮就能把「永存」去掉，等于绕过了"耐久耗尽会锁定"的代价。
+     */
+    @Override
+    public boolean isCurse() {
+        return true;
+    }
+
     @Override
     public boolean canEnchant(ItemStack stack) {
         if (stack.getItem() instanceof ElytraItem) {

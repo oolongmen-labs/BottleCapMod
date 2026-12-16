@@ -34,14 +34,14 @@ public abstract class ItemStackLockMixin {
 
     @Inject(method = "getAttributeModifiers", at = @At("HEAD"), cancellable = true)
     private void bottlecapmod$noAttributes(EquipmentSlot slot, CallbackInfoReturnable<Multimap<Attribute, AttributeModifier>> cir) {
-        if (Everlasting.isLocked((ItemStack) (Object) this)) {
+        if (!Everlasting.EXTERNAL_IMPLEMENTATION && Everlasting.isLocked((ItemStack) (Object) this)) {
             cir.setReturnValue(ImmutableMultimap.of());
         }
     }
 
     @Inject(method = "getDestroySpeed", at = @At("HEAD"), cancellable = true)
     private void bottlecapmod$handSpeed(BlockState state, CallbackInfoReturnable<Float> cir) {
-        if (Everlasting.isLocked((ItemStack) (Object) this)) {
+        if (!Everlasting.EXTERNAL_IMPLEMENTATION && Everlasting.isLocked((ItemStack) (Object) this)) {
             cir.setReturnValue(1.0F);
         }
     }
@@ -49,35 +49,35 @@ public abstract class ItemStackLockMixin {
     @Inject(method = "use", at = @At("HEAD"), cancellable = true)
     private void bottlecapmod$noUse(Level level, Player player, InteractionHand hand,
                                     CallbackInfoReturnable<InteractionResultHolder<ItemStack>> cir) {
-        if (Everlasting.isLocked((ItemStack) (Object) this)) {
+        if (!Everlasting.EXTERNAL_IMPLEMENTATION && Everlasting.isLocked((ItemStack) (Object) this)) {
             cir.setReturnValue(InteractionResultHolder.pass((ItemStack) (Object) this));
         }
     }
 
     @Inject(method = "useOn", at = @At("HEAD"), cancellable = true)
     private void bottlecapmod$noPlace(UseOnContext context, CallbackInfoReturnable<InteractionResult> cir) {
-        if (Everlasting.isLocked((ItemStack) (Object) this)) {
+        if (!Everlasting.EXTERNAL_IMPLEMENTATION && Everlasting.isLocked((ItemStack) (Object) this)) {
             cir.setReturnValue(InteractionResult.PASS);
         }
     }
 
     @Inject(method = "releaseUsing", at = @At("HEAD"), cancellable = true)
     private void bottlecapmod$noRelease(Level level, LivingEntity entity, int timeLeft, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
-        if (Everlasting.isLocked((ItemStack) (Object) this)) {
+        if (!Everlasting.EXTERNAL_IMPLEMENTATION && Everlasting.isLocked((ItemStack) (Object) this)) {
             ci.cancel();
         }
     }
 
     @Inject(method = "getBarColor", at = @At("HEAD"), cancellable = true)
     private void bottlecapmod$greyBar(CallbackInfoReturnable<Integer> cir) {
-        if (Everlasting.isLocked((ItemStack) (Object) this)) {
+        if (!Everlasting.EXTERNAL_IMPLEMENTATION && Everlasting.isLocked((ItemStack) (Object) this)) {
             cir.setReturnValue(0x555555);
         }
     }
 
     @Inject(method = "getTooltipLines", at = @At("RETURN"))
     private void bottlecapmod$tooltip(Player player, TooltipFlag flag, CallbackInfoReturnable<List<Component>> cir) {
-        if (Everlasting.isLocked((ItemStack) (Object) this)) {
+        if (!Everlasting.EXTERNAL_IMPLEMENTATION && Everlasting.isLocked((ItemStack) (Object) this)) {
             cir.getReturnValue().add(Component.translatable("bottlecapmod.tooltip.everlasting_locked")
                     .withStyle(net.minecraft.ChatFormatting.GRAY));
         }
