@@ -43,6 +43,18 @@ public class BottleCapItem extends Item {
         return 12;
     }
 
+    /**
+     * 可附魔：瓶盖有耐久、单堆叠，和普通工具一样能上附魔台。
+     *
+     * <p>默认实现就是「单堆叠 + 有耐久」，这里显式写出来是防止以后有人给瓶盖加堆叠属性时悄悄失去附魔能力。
+     * 「耐久」「经验修补」属于 {@code BREAKABLE} 类，对任何有耐久的物品都成立，不需要额外放行；
+     * 「忠诚」由 {@code LoyaltyEnchantMixin} 单独放开。
+     */
+    @Override
+    public boolean isEnchantable(ItemStack stack) {
+        return stack.getMaxStackSize() == 1 && stack.isDamageableItem();
+    }
+
     public CapMaterial material() {
         return material;
     }

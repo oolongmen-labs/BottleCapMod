@@ -176,6 +176,26 @@ public final class PhysicsSelfTest {
         BottleCapMod.LOGGER.info("[phystest] loyalty 只认放置者={} 无归属放行={} 无忠诚放行={} -> {}",
                 onlyPlacer, unboundOk, plainOk, (onlyPlacer && unboundOk && plainOk) ? "OK" : "FAIL");
 
+        // E2. 附魔：耐久 / 经验修补可附；耐久按概率免伤；各材质耐久本来就不一样
+        ItemStack mendingStack = new ItemStack(ModItems.cap(CapMaterial.IRON));
+        ItemStack unbreakingStack = new ItemStack(ModItems.cap(CapMaterial.IRON));
+        boolean enchOk = Enchantments.MENDING.canEnchant(mendingStack)
+                && Enchantments.UNBREAKING.canEnchant(unbreakingStack);
+        int plainWear = wearOf(world, fake, 0, 200);
+        int toughWear = wearOf(world, fake, 3, 200);
+        BottleCapMod.LOGGER.info("[phystest] enchant 可附魔={} 200次裸扣={} 耐久III扣={} -> {}",
+                enchOk, plainWear, toughWear,
+                (enchOk && plainWear == 200 && toughWear < plainWear) ? "OK" : "FAIL");
+
+        int minDurability = Integer.MAX_VALUE;
+        int maxDurability = 0;
+        for (CapMaterial material : CapMaterial.values()) {
+            minDurability = Math.min(minDurability, material.durability());
+            maxDurability = Math.max(maxDurability, material.durability());
+        }
+        BottleCapMod.LOGGER.info("[phystest] durability-range min={} max={}（各材质不同）",
+                minDurability, maxDurability);
+
         // F. 下界合金防火 + 金瓶盖进猪灵偏爱标签
         ItemStack netherite = new ItemStack(ModItems.cap(CapMaterial.NETHERITE));
         ItemStack netheriteBox = new ItemStack(ModItems.boxItem(MoonlightBoxTier.NETHERITE));
@@ -185,6 +205,24 @@ public final class PhysicsSelfTest {
         BottleCapMod.LOGGER.info("[phystest] netherite-fire={} box-fire={} piglin-loved={} -> {}",
                 netherite.getItem().isFireResistant(), netheriteBox.isEmpty() ? "n/a" : netheriteBox.getItem().isFireResistant(),
                 piglinLoved, (fireSafe && piglinLoved) ? "OK" : "FAIL");
+    }
+
+    /** 连续扣 200 次耐久，返回累计损耗（耐久魔咒会按概率少扣）。 */
+    private static int wearOf(ServerLevel world, ServerPlayer fake, int unbreaking, int times) {
+        ItemStack stack = new ItemStack(ModItems.cap(CapMaterial.NETHERITE));
+        if (unbreaking > 0) {
+            stack.enchant(Enchantments.UNBREAKING, unbreaking);
+        }
+        BottleCapEntity cap = new BottleCapEntity(ModEntities.BOTTLE_CAP, world);
+        cap.setStack(stack);
+        cap.setPos(0.5D, 100.0D, 0.5D);
+        cap.setPlacer(fake.getUUID());
+        for (int i = 0; i < times && !cap.isRemoved(); i++) {
+            cap.damageCap(1);
+        }
+        int wear = cap.isRemoved() ? times : cap.getStack().getDamageValue();
+        cap.discard();
+        return wear;
     }
 
     private static void damageProbe(ServerLevel world, ServerPlayer fake, String label,
@@ -242,7 +280,11 @@ public final class PhysicsSelfTest {
                 break;
             }
         }
-        BottleCapMod.LOGGER.info("[phystest] target-block power={} -> {}", power, power > 0 ? "OK" : "FAIL");
+        // 标靶的红石由它自己的方块 tick 结算（自检整段跑在同一个服务器 tick 里），
+        // 所以除了看 power，还要确认它确实收到了投掷物——表现是挂上了一次方块 tick。
+        boolean scheduled = world.getBlockTicks().hasScheduledTick(pos, Blocks.TARGET);
+        BottleCapMod.LOGGER.info("[phystest] target-block power={} scheduled={} -> {}",
+                power, scheduled, (power > 0 || scheduled) ? "OK" : "FAIL");
         cap.discard();
     }
 

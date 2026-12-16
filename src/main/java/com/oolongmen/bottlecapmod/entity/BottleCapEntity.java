@@ -521,7 +521,14 @@ public class BottleCapEntity extends net.minecraft.world.entity.projectile.Proje
      * 扣耐久。归属玩家在线时走 ItemStack#hurt（能吃到耐久附魔与统计），
      * 不在线就直接改 damage 值，保证离线也扣得动。
      */
-    private void damageCap(int amount) {
+    /**
+     * 扣耐久（公开给自检用）。
+     *
+     * <p>走 {@link ItemStack#hurt(int, net.minecraft.util.RandomSource, ServerPlayer)}，
+     * 所以原版的「耐久」概率免伤、「经验修补」相关判定都照常生效；
+     * 弹射者不在线时传 null 也会照常吃「耐久」，不会退化成固定扣减。
+     */
+    public void damageCap(int amount) {
         ItemStack stack = getStack();
         if (stack.isEmpty() || !stack.isDamageableItem()) {
             return;
