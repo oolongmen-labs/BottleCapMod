@@ -26,6 +26,7 @@ public class BottleCapMod implements ModInitializer {
 		ModBlockEntities.register();
 		ModRecipes.register();
 		ModItems.register();
+		com.oolongmen.bottlecapmod.item.ModEnchantments.register();
 		ModEntities.register();
 		ModMenus.register();
 		BottleCapThrowPayload.registerServerReceiver();

@@ -111,5 +111,7 @@
   "bottlecapmod.command.not_cap": "主手不是瓶盖",
   "bottlecapmod.command.none": "无",
   "bottlecapmod.command.cap_info": "材质 %s，标签 %s，NBT 来源 %s，解析 %s",
-  "bottlecapmod.command.cap_name": "显示名 %s"
+  "bottlecapmod.command.cap_name": "显示名 %s",
+  "enchantment.bottlecapmod.everlasting": "永存",
+  "bottlecapmod.tooltip.everlasting_locked": "永存：已失效，耐久恢复到三分之一以上才会恢复"
 }

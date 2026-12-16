@@ -5,7 +5,9 @@
   "mixins": [
     "ItemCraftingRemainderMixin",
     "ItemEntityOwnerMixin",
-    "LoyaltyEnchantMixin"
+    "LoyaltyEnchantMixin",
+    "ItemStackHurtMixin",
+    "ItemStackLockMixin"
   ],
   "injectors": {
     "defaultRequire": 1

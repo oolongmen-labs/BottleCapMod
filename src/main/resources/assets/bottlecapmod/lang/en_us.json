@@ -111,5 +111,7 @@
   "bottlecapmod.command.not_cap": "Main hand is not a bottle cap",
   "bottlecapmod.command.none": "none",
   "bottlecapmod.command.cap_info": "material %s, tag %s, source %s, resolved %s",
-  "bottlecapmod.command.cap_name": "shown name %s"
+  "bottlecapmod.command.cap_name": "shown name %s",
+  "enchantment.bottlecapmod.everlasting": "Everlasting",
+  "bottlecapmod.tooltip.everlasting_locked": "Everlasting: disabled until durability recovers above one third"
 }

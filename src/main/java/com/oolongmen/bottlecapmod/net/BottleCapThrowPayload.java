@@ -91,7 +91,9 @@ public record BottleCapThrowPayload(int entityId, float power, float hitY,
 
         ItemStack main = player.getMainHandItem();
         ItemStack off = player.getOffhandItem();
-        boolean weaponThrow = main.is(ItemTags.SWORDS) || off.is(ItemTags.SWORDS);
+        // 「永存」锁定的瓶盖仍然可以弹，但不能当武器弹（不给伤害）
+        boolean weaponThrow = (main.is(ItemTags.SWORDS) || off.is(ItemTags.SWORDS))
+                && com.oolongmen.bottlecapmod.enchant.Everlasting.allowsWeaponThrow(cap.getStack());
 
         cap.launchFromClick(player, payload.power(), weaponThrow,
                 payload.hitY(), payload.dirX(), payload.dirZ(), payload.tilt());

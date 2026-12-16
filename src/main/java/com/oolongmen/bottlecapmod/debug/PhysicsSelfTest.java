@@ -16,8 +16,10 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
@@ -195,6 +197,30 @@ public final class PhysicsSelfTest {
         }
         BottleCapMod.LOGGER.info("[phystest] durability-range min={} max={}（各材质不同）",
                 minDurability, maxDurability);
+
+        // E3. 永存：可附魔（除鞘翅）、耐久耗尽时钉在 1 点并锁定、修到 1/3 解锁
+        boolean everOk = com.oolongmen.bottlecapmod.item.ModEnchantments.EVERLASTING != null
+                && com.oolongmen.bottlecapmod.item.ModEnchantments.EVERLASTING
+                        .canEnchant(new ItemStack(ModItems.cap(CapMaterial.IRON)))
+                && !com.oolongmen.bottlecapmod.item.ModEnchantments.EVERLASTING
+                        .canEnchant(new ItemStack(Items.ELYTRA));
+        ItemStack ever = new ItemStack(ModItems.cap(CapMaterial.IRON));
+        ever.enchant(com.oolongmen.bottlecapmod.item.ModEnchantments.EVERLASTING, 1);
+        ever.setDamageValue(ever.getMaxDamage() - 1);
+        boolean wouldBreak = ever.hurt(5, world.random, fake);
+        boolean locked = com.oolongmen.bottlecapmod.enchant.Everlasting.isLocked(ever);
+        boolean pinned = ever.getDamageValue() == ever.getMaxDamage() - 1;
+        boolean noAttrs = ever.getAttributeModifiers(EquipmentSlot.MAINHAND).isEmpty();
+        boolean noSpeed = ever.getDestroySpeed(Blocks.STONE.defaultBlockState()) == 1.0F;
+        boolean noWeapon = !com.oolongmen.bottlecapmod.enchant.Everlasting.allowsWeaponThrow(ever);
+        ever.setDamageValue(ever.getMaxDamage()
+                - com.oolongmen.bottlecapmod.enchant.Everlasting.unlockAt(ever.getMaxDamage()));
+        boolean unlocked = !com.oolongmen.bottlecapmod.enchant.Everlasting.isLocked(ever);
+        BottleCapMod.LOGGER.info(
+                "[phystest] everlasting 可附魔={} 未碎={} 锁定={} 钉在1点={} 无属性={} 手速={} 禁武器={} 修复后解锁={} -> {}",
+                everOk, !wouldBreak, locked, pinned, noAttrs, noSpeed, noWeapon, unlocked,
+                (everOk && !wouldBreak && locked && pinned && noAttrs && noSpeed && noWeapon && unlocked)
+                        ? "OK" : "FAIL");
 
         // F. 下界合金防火 + 金瓶盖进猪灵偏爱标签
         ItemStack netherite = new ItemStack(ModItems.cap(CapMaterial.NETHERITE));

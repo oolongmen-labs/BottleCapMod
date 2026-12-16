@@ -82,8 +82,9 @@ public record BottleCapHandThrowPayload(float power, float tilt) implements Fabr
         cap.setPos(spawn);
         cap.setPlacer(player.getUUID());// 手里扔出去的也算他放的，之后只有他能打成掉落物
 
-        boolean weaponThrow = player.getMainHandItem().is(ItemTags.SWORDS)
-                || offhand.is(ItemTags.SWORDS);
+        // 「永存」锁定的瓶盖仍然可以弹，但不能当武器弹
+        boolean weaponThrow = (player.getMainHandItem().is(ItemTags.SWORDS) || offhand.is(ItemTags.SWORDS))
+                && com.oolongmen.bottlecapmod.enchant.Everlasting.allowsWeaponThrow(toThrow);
 
         // 空中弹射没有点击高度，按包围盒中线处理，不给额外抬升
         cap.launch(player, payload.power(), weaponThrow, 0.5F,
