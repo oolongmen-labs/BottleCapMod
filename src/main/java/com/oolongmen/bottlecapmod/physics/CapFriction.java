@@ -85,6 +85,29 @@ public final class CapFriction {
         return best == Double.NEGATIVE_INFINITY ? BottleCapConfig.frictionAir() : best;
     }
 
+    /**
+     * 碰撞箱底面是否贴着方块（判定口径与 {@link #under} 一致：底面下方 1 厘米内有没有非空气方块）。
+     *
+     * <p>用来决定这一 tick 还要不要施加重力：贴地滑行时如果每 tick 都下沉 2 厘米，
+     * 瓶盖会穿进地面方块、撞上下一格的侧面而当场停住（点上半部分不给抬升时就是这样）。
+     */
+    public static boolean touchingFloor(Level level, AABB box) {
+        double sampleY = box.minY - 0.01D;
+        int blockY = Mth.floor(sampleY);
+        int minX = Mth.floor(box.minX + 1.0E-4D);
+        int maxX = Mth.floor(box.maxX - 1.0E-4D);
+        int minZ = Mth.floor(box.minZ + 1.0E-4D);
+        int maxZ = Mth.floor(box.maxZ - 1.0E-4D);
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                if (!level.getBlockState(new BlockPos(x, blockY, z)).isAir()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static double clamp(double value) {
         return Math.max(0.01D, Math.min(10.0D, value));
     }

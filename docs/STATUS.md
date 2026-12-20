@@ -65,8 +65,9 @@
 | 撞方块反弹（`bounceKeep` / `maxBounces`） | 🟡 待实机 | 速度反射与次数上限 |
 | 点击位置定方向（台球式） | 🟠 部分 | `launchFromClick` + `BottleCapThrowPayload.dirX/dirZ`；服务端自检只能固定方向验证，真实点击方向要实机确认手感 |
 | 点击高度定抬升（0.1 / 1.5 格） | ✅ 已实现 | `phystest`：点中部 `maxRise=0.105`、点下沿 `maxRise=1.513` |
-| 方块摩擦决定动量衰减 | ✅ 已实现 | `CapFriction`；`phystest` 满蓄力实测草方块 4.89 / 冰 8.35 / 粘液块 1.04 / 空中段 17.78 格，与 `throw.full_charge_distance=5` 对齐 |
+| 方块摩擦决定动量衰减 | ✅ 已实现 | `CapFriction`；`phystest` 满蓄力实测草方块 4.86 / 冰 8.23 / 粘液块 1.03 / 空中段 17.78 格，与 `throw.full_charge_distance=5` 对齐 |
 | 贴地滑行（不计反弹次数） | ✅ 已实现 | 新增 ground-slide 分支；修掉「命中点截断位移」导致的滑不远 |
+| 贴地弹射的距离（点上半部分） | ✅ 已实现 | 2026-12-20 修两处：贴地时不再每 tick 施加重力（原先会沉进地面方块、撞相邻方块侧面当场停住，实机只剩 2 格左右），且无抬升情形改用 `base = v0/(D+v0)`（原 `v0/D` 少算一截）。`phystest` 新增 `grounded-reach` 断言：贴地 4.78 / 抬升 4.86，均在目标 ±15% 内 |
 | 每 tick 速度写回（重力 / 阻力生效） | ✅ 已实现 | 2026-12-14 修 `tickFlight` 漏 `setDeltaMovement(motion)`；`phystest` 五个场景 maxRise 从 5.3～9.3 降到 1.0～1.4，全部`settleTick` 21～25 落地、`floating=false` |
 | 飞行 35° 自转倾角 / 视角 roll | 🟡 待实机 | `GameRendererTiltMixin` + 实体渲染；瓶盖是长方体 0.2×0.2×0.1，比例与棱边要实机看 |
 | 已放置的瓶盖可被弹 | 🟡 待实机 | 点击高度（`hitY`）决定起飞高度 |
@@ -74,7 +75,7 @@
 | 实体统一模型（无放置/飞行状态位） | ✅ 已实现 | 2026-12-15 删掉 `State` 与同步的剑弹射位，只按「速度是否为 0」判断；`phystest` 六场景数值与改前完全一致（4.889 / 11.494 / 1.442 / 8.350 / 1.035 / 17.779） |
 | 飞行中的瓶盖可被再次弹射 | ✅ 已实现 | 客户端拾取与服务端校验都放开 `isPlaced()`；`phystest` `relaunch` 反向再弹后仍 FLYING、`vz` 反向 |
 | 空中的瓶盖互相撞飞 | 🟠 部分 | `onEntityHit` 瓶盖分支传速度 + 强制 FLYING，逻辑已就绪但只有实机能"打中迎面飞来的瓶盖" |
-| 等级越高飞得越短 | ✅ 已实现 | `distance_loss_per_level`（默认 0.03/级）；`phystest`：塑料 4.89 / 金 4.56 / 铜 3.78 格 |
+| 等级越高飞得越短 | ✅ 已实现 | `distance_loss_per_level`（默认 0.03/级）；`phystest`：塑料 4.86 / 金 4.53 / 铜 3.77 格 |
 | 重启 / 重进世界保留动量 | ✅ 已实现 | 存档写入 `MotionX/Y/Z`；`phystest` `motion-roundtrip` 速度差 0 |
 
 ### 3. 放置链路

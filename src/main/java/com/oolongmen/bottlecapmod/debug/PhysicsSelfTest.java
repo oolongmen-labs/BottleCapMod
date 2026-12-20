@@ -76,8 +76,17 @@ public final class PhysicsSelfTest {
                 BottleCapConfig.throwFullChargeDistance(), BottleCapConfig.frictionBlocks());
 
         // 方向固定朝 +Z，点击高度 0.5 → 只给最小抬升
-        probe(world, fake, "grass-full-middle", Blocks.GRASS_BLOCK, 1.0F, 0.5F, true);
+        double fullMiddle = probe(world, fake, "grass-full-middle", Blocks.GRASS_BLOCK, 1.0F, 0.5F, true);
         probe(world, fake, "grass-full-bottom", Blocks.GRASS_BLOCK, 1.0F, 0.0F, true);
+        // 点上半部分 = 不给抬升、全程贴地滑行（实机最常见的情况，必须也是满蓄力距离）
+        double fullTop = probe(world, fake, "grass-full-top", Blocks.GRASS_BLOCK, 1.0F, 0.85F, true);
+        probe(world, fake, "ice-full-top", Blocks.ICE, 1.0F, 0.85F, true);
+        double target = BottleCapConfig.throwFullChargeDistance();
+        boolean topReach = Math.abs(fullTop - target) <= target * 0.15D;
+        boolean consistent = Math.abs(fullTop - fullMiddle) <= target * 0.15D;
+        BottleCapMod.LOGGER.info("[phystest] grounded-reach 目标={} 贴地={} 抬升={} -> {}",
+                target, String.format("%.3f", fullTop), String.format("%.3f", fullMiddle),
+                (topReach && consistent) ? "OK" : "FAIL");
         probe(world, fake, "grass-zero-middle", Blocks.GRASS_BLOCK, 0.0F, 0.5F, true);
         probe(world, fake, "ice-full-middle", Blocks.ICE, 1.0F, 0.5F, true);
         probe(world, fake, "slime-full-middle", Blocks.SLIME_BLOCK, 1.0F, 0.5F, true);
@@ -323,8 +332,13 @@ public final class PhysicsSelfTest {
         }
     }
 
-    private static void probe(ServerLevel world, ServerPlayer fake,
-                              String label, Block floor, float power, float hitY, boolean buildFloor) {
+    private static double probe(ServerLevel world, ServerPlayer fake,
+                                String label, Block floor, float power, float hitY, boolean buildFloor) {
+        // 只跑匹配场景：-Dbottlecap.phystest.filter=top
+        String filter = System.getProperty("bottlecap.phystest.filter");
+        if (filter != null && !filter.isEmpty() && !label.contains(filter)) {
+            return 0.0D;
+        }
         // 清空 + 铺地台：起点 z=0.5，朝 +Z 飞
         for (int i = 0; i <= PLATFORM; i++) {
             for (int y = 98; y <= 110; y++) {
@@ -383,5 +397,6 @@ public final class PhysicsSelfTest {
                 cap.isInMotion() ? "MOVING" : "REST");
 
         cap.discard();
+        return distance;
     }
 }

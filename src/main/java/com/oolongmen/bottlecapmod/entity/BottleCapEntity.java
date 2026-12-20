@@ -60,7 +60,10 @@ public class BottleCapEntity extends net.minecraft.world.entity.projectile.Proje
     private static final double VERTICAL_BOUNCE_KEEP = 0.85D;
     /** 撞到另一个瓶盖时，速度传递给对方的比例。 */
     private static final double CAP_TRANSFER = 0.75D;
-    /** 满蓄力的总位移里，靠地面摩擦压住的那部分占比（其余是起跳初期的空中段）。 */
+    /**
+     * 有抬升的弹射：满蓄力总位移里，靠地面摩擦压住的那部分占比（其余是起跳初期白送的空中段）。
+     * 贴地滑行（点上半部分、不给抬升）时这段空中白送不存在，因子取 1.0，见 {@link #horizontalKeep()}。
+     */
     private static final double SLIDE_SHARE = 0.532D;
 
     /** 低于这个速度就认为停下（不再消耗物理，也不做自转渲染）。 */
@@ -106,6 +109,12 @@ public class BottleCapEntity extends net.minecraft.world.entity.projectile.Proje
      * 不放进同步数据——它不影响外观，也不该把瓶盖分成"两种东西"。
      */
     private boolean weaponLaunched;
+
+    /**
+     * 本次弹射给的竖直初速（0 = 点在上半部分，瓶盖全程贴地滑行）。
+     * 距离预算要按它分两档：贴地滑行没有起跳白送的空中段，不能再打 {@link #SLIDE_SHARE} 折扣。
+     */
+    private double launchLift;
 
     public BottleCapEntity(EntityType<? extends net.minecraft.world.entity.projectile.Projectile> type, Level level) {
         // 继承 Projectile（而不是裸 Entity）：方块的 onProjectileHit 系列钩子、投掷物震动事件
@@ -212,6 +221,7 @@ public class BottleCapEntity extends net.minecraft.world.entity.projectile.Proje
         tag.putDouble("MotionY", motion.y);
         tag.putDouble("MotionZ", motion.z);
         tag.putBoolean("WeaponThrow", this.weaponLaunched);
+        tag.putDouble("LaunchLift", this.launchLift);
         tag.putFloat("Tilt", tilt());
         tag.putInt("Bounces", this.bounceCount);
         tag.putFloat("DamageAccum", this.accumulatedDamage);
@@ -232,6 +242,7 @@ public class BottleCapEntity extends net.minecraft.world.entity.projectile.Proje
             setDeltaMovement(tag.getDouble("MotionX"), tag.getDouble("MotionY"), tag.getDouble("MotionZ"));
         }
         this.weaponLaunched = tag.getBoolean("WeaponThrow");
+        this.launchLift = tag.getDouble("LaunchLift");
         setTilt(tag.getFloat("Tilt"));
         this.bounceCount = tag.getInt("Bounces");
         this.accumulatedDamage = tag.getFloat("DamageAccum");
@@ -282,7 +293,14 @@ public class BottleCapEntity extends net.minecraft.world.entity.projectile.Proje
         Vec3 motion = getDeltaMovement();
         // 水平动量按「底面接触的方块」衰减，竖直方向仍走重力与空气阻力。
         double keep = horizontalKeep();
-        motion = new Vec3(motion.x * keep, (motion.y - GRAVITY) * DRAG, motion.z * keep);
+        // 贴地滑行时不能再施加重力：每 tick 下沉 2 厘米会穿进地面方块，下一 tick 就撞上方块侧面当场停住。
+        // 这也是"点上半部分不给抬升"时距离只剩一小段的根因。
+        boolean grounded = motion.y <= 0.0D && CapFriction.touchingFloor(level(), getBoundingBox());
+        if (grounded) {
+            stickToFloor();
+        }
+        double vy = grounded ? 0.0D : (motion.y - GRAVITY) * DRAG;
+        motion = new Vec3(motion.x * keep, vy, motion.z * keep);
 
         Vec3 from = position();
         Vec3 to = from.add(motion);
@@ -307,6 +325,26 @@ public class BottleCapEntity extends net.minecraft.world.entity.projectile.Proje
             return;
         }
         handleEntityHits(from, to, motion);
+    }
+
+    /**
+     * 贴地时把高度钉在脚下方块顶面上方 1 毫米，避免零高度穿模。
+     *
+     * <p>位置本来就贴着地面时几乎不动；从半格台阶上滑下来时顺手落到新表面。
+     */
+    private void stickToFloor() {
+        AABB box = getBoundingBox();
+        net.minecraft.world.phys.BlockHitResult down = level().clip(new ClipContext(
+                new Vec3(getX(), box.maxY, getZ()),
+                new Vec3(getX(), box.minY - 0.5D, getZ()),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        if (down.getType() == HitResult.Type.MISS) {
+            return;
+        }
+        double surface = down.getLocation().y + 1.0E-3D;
+        if (Math.abs(getY() - surface) > 1.0E-6D) {
+            setPos(getX(), surface, getZ());
+        }
     }
 
     /** 方块反弹：沿命中面的法线反射，反弹次数用完或速度过低就落地。 */
@@ -550,6 +588,7 @@ public class BottleCapEntity extends net.minecraft.world.entity.projectile.Proje
         this.bounceCount = 0;
         setTilt(0.0F);
         this.weaponLaunched = false;
+        this.launchLift = 0.0D;
     }
 
     // ---------------------------------------------------------------- 交互
@@ -572,10 +611,13 @@ public class BottleCapEntity extends net.minecraft.world.entity.projectile.Proje
     private double horizontalKeep() {
         double targetDistance = Math.max(0.5D,
                 BottleCapConfig.throwFullChargeDistance() * materialDistanceScale());
-        // 起跳后先有几 tick 处于空中（摩擦按空气算，几乎不减速），这段白送的位移
-        // 让"纯滑行距离"只需要覆盖总目标的 57.5%。系数由 phystest 实测反解：
-        // 目标 5 格时草方块实测正好 5 格。
-        double base = NORMAL_MAX_SPEED / (targetDistance * SLIDE_SHARE);
+        // 有抬升时：起跳后先有几 tick 处于空中（摩擦按空气算，几乎不减速），这段白送的位移
+        //   让"纯滑行距离"只需要覆盖总目标的 53.2%（系数由 phystest 反解）。
+        // 无抬升时（点上半部分）：全程贴地滑行，纯等比衰减。位移和 = v0(1-base)/base，
+        //   要让它是 D，就得 base = v0/(D + v0)——注意不能写成 v0/D，那样会少掉 v0 那一截。
+        double base = this.launchLift > 0.0D
+                ? NORMAL_MAX_SPEED / (targetDistance * SLIDE_SHARE)
+                : NORMAL_MAX_SPEED / (targetDistance + NORMAL_MAX_SPEED);
         double multiplier = CapFriction.under(level(), getBoundingBox());
         return Math.max(0.05D, Math.min(0.995D, 1.0D - base * multiplier));
     }
@@ -620,6 +662,7 @@ public class BottleCapEntity extends net.minecraft.world.entity.projectile.Proje
         horizontal = horizontal.normalize();
 
         double lift = liftFor(hitY);
+        this.launchLift = lift;
         setDeltaMovement(horizontal.x * speed, lift, horizontal.z * speed);
 
         if (level().isClientSide) {
@@ -667,6 +710,7 @@ public class BottleCapEntity extends net.minecraft.world.entity.projectile.Proje
 
         // 点得越靠下沿，起飞越高；最下沿对应约 1.5 格顶点
         double lift = hitY < 0.5F ? (0.5D - hitY) / 0.5D * LIFT_MAX : 0.0D;
+        this.launchLift = lift;
         setDeltaMovement(direction.x, direction.y + lift, direction.z);
 
         if (level().isClientSide) {
