@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -155,6 +156,7 @@ public final class PhysicsSelfTest {
         damageProbe(world, fake, "weapon-hit", true, 0.0D);
         damageProbe(world, fake, "weapon-hit-closing", true, -0.4D);
         damageProbe(world, fake, "barehit", false, 0.0D);
+        pigProbe(world, fake);
 
         // D. 只有放置者能把它打成掉落物
         ServerPlayer other = new ServerPlayer(server, world,
@@ -258,6 +260,40 @@ public final class PhysicsSelfTest {
         int wear = cap.isRemoved() ? times : cap.getStack().getDamageValue();
         cap.discard();
         return wear;
+    }
+
+    /** 塑料瓶盖剑弹射打猪：确认"伤害是真的掉在血量上"，不是只算了个数。 */
+    private static void pigProbe(ServerLevel world, ServerPlayer fake) {
+        clearPlatform(world, Blocks.GRASS_BLOCK);
+        Mob pig = EntityType.PIG.create(world);
+        if (pig == null) {
+            return;
+        }
+        pig.setPos(0.5D, 100.0D, 4.5D);
+        pig.setNoAi(true);
+        world.addFreshEntity(pig);
+        float max = pig.getMaxHealth();
+        float before = pig.getHealth();
+
+        BottleCapEntity cap = new BottleCapEntity(ModEntities.BOTTLE_CAP, world);
+        cap.setStack(new ItemStack(ModItems.cap(CapMaterial.PLASTIC)));
+        cap.setPos(0.5D, 100.0D, 0.5D);
+        cap.setPlacer(fake.getUUID());
+        world.addFreshEntity(cap);
+        cap.launchFromClick(fake, 1.0F, true, 0.5F, 0.0F, 1.0F, 0.0F);
+        for (int i = 0; i < 60; i++) {
+            if (!cap.isInMotion()) {
+                break;
+            }
+            cap.tick();
+        }
+        float dealt = before - pig.getHealth();
+        BottleCapMod.LOGGER.info(
+                "[phystest] plastic-pig 猪满血={} 命中前={} 命中后={} 伤害={}（{} 颗心） -> {}",
+                max, before, pig.getHealth(), String.format("%.3f", dealt),
+                String.format("%.2f", dealt / 2.0F), dealt > 0.0F ? "OK" : "FAIL");
+        cap.discard();
+        pig.discard();
     }
 
     private static void damageProbe(ServerLevel world, ServerPlayer fake, String label,

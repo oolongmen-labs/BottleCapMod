@@ -10,11 +10,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 蓄力时把经验条换成蓄力进度条。
+ * 蓄力时把经验条的位置画成蓄力进度条。
  *
- * 直接顶掉原版 renderExperienceBar 的绘制：位置和尺寸完全一样，
- * 只是把绿色经验换成金色力度，并在条上写百分比，
- * 蓄力结束自动恢复成原版经验条。
+ * 生存模式走 {@code renderExperienceBar} 这条（原位替换，顶掉绿色经验）；
+ * 创造 / 旁观模式原版根本不调 {@code renderExperienceBar}（{@code gameMode.hasExperience()} 为假），
+ * 所以另在 {@code render} 末尾补一次，位置与经验条一致，两种模式都不会缺。
  */
 @Mixin(Gui.class)
 public abstract class GuiExperienceBarMixin {
@@ -24,10 +24,27 @@ public abstract class GuiExperienceBarMixin {
         if (!BottleCapClientCharge.isCharging()) {
             return;
         }
+        draw(graphics, x);
+        ci.cancel();
+    }
 
+    @Inject(method = "render", at = @At("TAIL"))
+    private void bottlecapmod$renderChargeBarAnyMode(GuiGraphics graphics, float partialTick,
+                                                    CallbackInfo ci) {
+        if (!BottleCapClientCharge.isCharging()) {
+            return;
+        }
         Minecraft client = Minecraft.getInstance();
-        int height = client.getWindow().getGuiScaledHeight();
-        int y = height - 29;
+        // 生存模式已经由上面那条在经验条处画过，这里只管创造 / 旁观
+        if (client.gameMode == null || client.gameMode.hasExperience()) {
+            return;
+        }
+        draw(graphics, client.getWindow().getGuiScaledWidth() / 2 - 91);
+    }
+
+    private static void draw(GuiGraphics graphics, int x) {
+        Minecraft client = Minecraft.getInstance();
+        int y = client.getWindow().getGuiScaledHeight() - 29;
         int width = 182;
         float power = BottleCapClientCharge.power();
 
@@ -38,7 +55,5 @@ public abstract class GuiExperienceBarMixin {
         String label = Math.round(power * 100.0F) + "%";
         int textX = x + width / 2 - client.font.width(label) / 2;
         graphics.drawString(client.font, label, textX, y - 9, 0xFFFFE1A0, true);
-
-        ci.cancel();
     }
 }
