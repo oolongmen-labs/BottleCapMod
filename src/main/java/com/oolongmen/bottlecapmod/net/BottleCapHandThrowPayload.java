@@ -87,6 +87,7 @@ public record BottleCapHandThrowPayload(float power, float tilt) implements Fabr
                 && com.oolongmen.bottlecapmod.enchant.Everlasting.allowsWeaponThrow(toThrow);
 
         // 空中弹射没有点击高度，按包围盒中线处理，不给额外抬升
+        cap.setSwordBonus(BottleCapEntity.swordBonusOf(player));
         cap.launch(player, payload.power(), weaponThrow, 0.5F,
                 Math.max(-1.0F, Math.min(1.0F, payload.tilt())));
 

@@ -15,11 +15,15 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -78,6 +82,8 @@ public class BottleCapEntity extends net.minecraft.world.entity.projectile.Proje
     private static final double NORMAL_MAX_SPEED = 1.15D;
     private static final double WEAPON_MIN_SPEED = 0.70D;
     private static final double WEAPON_MAX_SPEED = 1.90D;
+    /** 主手剑的攻击伤害折进瓶盖伤害的比例（铁剑 6.0 → +1.5）。 */
+    private static final float SWORD_BONUS_SHARE = 0.25F;
 
     /**
      * 点最下沿时给的初始竖直速度：顶点约 1.5 格。
@@ -115,6 +121,8 @@ public class BottleCapEntity extends net.minecraft.world.entity.projectile.Proje
      * 距离预算要按它分两档：贴地滑行没有起跳白送的空中段，不能再打 {@link #SLIDE_SHARE} 折扣。
      */
     private double launchLift;
+    /** 主手剑的攻击伤害折算过来的额外伤害（已乘 0.25），空手弹射为 0。 */
+    private float swordBonus;
 
     public BottleCapEntity(EntityType<? extends net.minecraft.world.entity.projectile.Projectile> type, Level level) {
         // 继承 Projectile（而不是裸 Entity）：方块的 onProjectileHit 系列钩子、投掷物震动事件
@@ -222,6 +230,7 @@ public class BottleCapEntity extends net.minecraft.world.entity.projectile.Proje
         tag.putDouble("MotionZ", motion.z);
         tag.putBoolean("WeaponThrow", this.weaponLaunched);
         tag.putDouble("LaunchLift", this.launchLift);
+        tag.putFloat("SwordBonus", this.swordBonus);
         tag.putFloat("Tilt", tilt());
         tag.putInt("Bounces", this.bounceCount);
         tag.putFloat("DamageAccum", this.accumulatedDamage);
@@ -243,6 +252,7 @@ public class BottleCapEntity extends net.minecraft.world.entity.projectile.Proje
         }
         this.weaponLaunched = tag.getBoolean("WeaponThrow");
         this.launchLift = tag.getDouble("LaunchLift");
+        this.swordBonus = tag.getFloat("SwordBonus");
         setTilt(tag.getFloat("Tilt"));
         this.bounceCount = tag.getInt("Bounces");
         this.accumulatedDamage = tag.getFloat("DamageAccum");
@@ -528,10 +538,33 @@ public class BottleCapEntity extends net.minecraft.world.entity.projectile.Proje
      * 高于 115% 按 115% 封顶（剑弹射的极速不至于一刀翻倍）。
      * 静止（已落地）的瓶盖根本不走这条路径，所以不会造成伤害。
      */
+    /** 主手剑的攻击伤害 × 0.25；主手不是剑就是 0（副手的剑不算）。 */
+    public static float swordBonusOf(Player player) {
+        ItemStack main = player.getMainHandItem();
+        if (!main.is(ItemTags.SWORDS)) {
+            return 0.0F;
+        }
+        double attack = 1.0D; // 玩家的基础攻击伤害
+        for (AttributeModifier modifier
+                : main.getAttributeModifiers(EquipmentSlot.MAINHAND).get(Attributes.ATTACK_DAMAGE)) {
+            attack += modifier.getAmount();
+        }
+        return (float) (attack * SWORD_BONUS_SHARE);
+    }
+
+    public void setSwordBonus(float bonus) {
+        this.swordBonus = Math.max(0.0F, bonus);
+    }
+
+    public float swordBonus() {
+        return this.swordBonus;
+    }
+
     private float impactDamage(Vec3 relativeMotion) {
         double speed = relativeMotion.length();
         double factor = Math.max(0.35D, Math.min(1.15D, speed / NORMAL_MAX_SPEED));
-        return (float) (material().damage() * factor);
+        // 主手剑的攻击伤害折 1/4 加到结果上：相对速度和材质仍然照旧起作用
+        return (float) (material().damage() * factor + this.swordBonus);
     }
 
     /** 剑弹射才造成伤害，并且不打弹射者本人、不打其它瓶盖、不打创造玩家。 */
@@ -589,6 +622,7 @@ public class BottleCapEntity extends net.minecraft.world.entity.projectile.Proje
         setTilt(0.0F);
         this.weaponLaunched = false;
         this.launchLift = 0.0D;
+        this.swordBonus = 0.0F;
     }
 
     // ---------------------------------------------------------------- 交互

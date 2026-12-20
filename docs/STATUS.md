@@ -61,7 +61,8 @@
 | 「忠诚」可附魔在瓶盖上且只认放置者 | ✅ 已实现 | `LoyaltyEnchantMixin` + `acceptsLaunchFrom`；`phystest` `loyalty`：只认放置者 / 无归属放行 / 无忠诚放行 |
 | 金瓶盖进 `piglin_loved` | ✅ 已实现 | `data/minecraft/tags/items/piglin_loved.json`；`phystest` 校验 `gold.is(PIGLIN_LOVED)` |
 | 下界合金瓶盖与宝盒防火 | ✅ 已实现 | `Item.Properties#fireResistant`；`phystest` 校验 `isFireResistant()` |
-| 命中伤害 + 扣 1 耐久 | ✅ 已实现 | `impactDamage()` = 材质伤害 × 速度系数（0.35～1.15）；`phystest`：铜剑弹射 0.71、空手 0.00；塑料剑弹射打猪 0.411 点（0.21 颗心，猪 10 点血）——数值本身生效，只是弱到血条看不出；扣耐久仍未实机验证 |
+| 命中伤害 + 扣 1 耐久 | ✅ 已实现 | `impactDamage()` = 材质伤害 × 速度系数（0.35～1.15）；`phystest`：铜剑弹射 0.71、空手 0.00；扣耐久仍未实机验证 |
+| 主手剑伤折 1/4 计入伤害 | ✅ 已实现 | `BottleCapEntity#swordBonusOf`（剑攻击伤害 × 0.25，主手才算）→ NBT `SwordBonus`；`phystest plastic-pig`：铁剑 +1.5，塑料打猪 1.911 点（0.96 颗心） |
 | 撞方块反弹（`bounceKeep` / `maxBounces`） | 🟡 待实机 | 速度反射与次数上限 |
 | 点击位置定方向（台球式） | 🟠 部分 | `launchFromClick` + `BottleCapThrowPayload.dirX/dirZ`；服务端自检只能固定方向验证，真实点击方向要实机确认手感 |
 | 点击高度定抬升（0.1 / 1.5 格） | ✅ 已实现 | `phystest`：点中部 `maxRise=0.105`、点下沿 `maxRise=1.513` |

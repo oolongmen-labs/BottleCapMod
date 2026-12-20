@@ -16,6 +16,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Zombie;
@@ -275,10 +276,15 @@ public final class PhysicsSelfTest {
         float max = pig.getMaxHealth();
         float before = pig.getHealth();
 
+        // 主手铁剑：剑伤 6.0 折 1/4 = +1.5
+        fake.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        float bonus = BottleCapEntity.swordBonusOf(fake);
+
         BottleCapEntity cap = new BottleCapEntity(ModEntities.BOTTLE_CAP, world);
         cap.setStack(new ItemStack(ModItems.cap(CapMaterial.PLASTIC)));
         cap.setPos(0.5D, 100.0D, 0.5D);
         cap.setPlacer(fake.getUUID());
+        cap.setSwordBonus(bonus);
         world.addFreshEntity(cap);
         cap.launchFromClick(fake, 1.0F, true, 0.5F, 0.0F, 1.0F, 0.0F);
         for (int i = 0; i < 60; i++) {
@@ -289,11 +295,13 @@ public final class PhysicsSelfTest {
         }
         float dealt = before - pig.getHealth();
         BottleCapMod.LOGGER.info(
-                "[phystest] plastic-pig 猪满血={} 命中前={} 命中后={} 伤害={}（{} 颗心） -> {}",
+                "[phystest] plastic-pig 猪满血={} 命中前={} 命中后={} 伤害={}（{} 颗心） 剑加成={} -> {}",
                 max, before, pig.getHealth(), String.format("%.3f", dealt),
-                String.format("%.2f", dealt / 2.0F), dealt > 0.0F ? "OK" : "FAIL");
+                String.format("%.2f", dealt / 2.0F), String.format("%.2f", bonus),
+                (dealt > 1.5F) ? "OK" : "FAIL");
         cap.discard();
         pig.discard();
+        fake.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
     private static void damageProbe(ServerLevel world, ServerPlayer fake, String label,

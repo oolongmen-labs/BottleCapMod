@@ -95,6 +95,7 @@ public record BottleCapThrowPayload(int entityId, float power, float hitY,
         boolean weaponThrow = (main.is(ItemTags.SWORDS) || off.is(ItemTags.SWORDS))
                 && com.oolongmen.bottlecapmod.enchant.Everlasting.allowsWeaponThrow(cap.getStack());
 
+        cap.setSwordBonus(BottleCapEntity.swordBonusOf(player));
         cap.launchFromClick(player, payload.power(), weaponThrow,
                 payload.hitY(), payload.dirX(), payload.dirZ(), payload.tilt());
     }
